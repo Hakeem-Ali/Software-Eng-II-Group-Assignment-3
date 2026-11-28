@@ -1,4 +1,4 @@
-"""SMTP transport and worker for queued email notifications."""
+"""Email transports and worker for queued notifications."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ import ssl
 from email.message import EmailMessage
 from typing import Protocol
 
+import httpx
 from sqlmodel import Session
 
 from app.config import Settings, get_settings
@@ -55,6 +56,34 @@ class SMTPEmailTransport:
             client.send_message(message)
 
 
+class BrevoEmailTransport:
+    _API_URL = "https://api.brevo.com/v3/smtp/email"
+
+    def __init__(self, settings: Settings):
+        self.settings = settings
+
+    def send(self, recipient: str, subject: str, body: str) -> None:
+        settings = self.settings
+        api_key = settings.brevo_api_key.get_secret_value()
+        if not settings.email_from_email or not api_key:
+            raise RuntimeError(
+                "EMAIL_FROM_EMAIL and BREVO_API_KEY must be configured"
+            )
+
+        response = httpx.post(
+            self._API_URL,
+            headers={"api-key": api_key, "accept": "application/json"},
+            json={
+                "sender": {"email": settings.email_from_email},
+                "to": [{"email": recipient}],
+                "subject": subject,
+                "textContent": body,
+            },
+            timeout=settings.email_api_timeout_seconds,
+        )
+        response.raise_for_status()
+
+
 class NotificationDeliveryWorker:
     def __init__(
         self,
@@ -90,14 +119,19 @@ class NotificationDeliveryWorker:
                     notification.text,
                 )
             except Exception as exc:  # noqa: BLE001 - persist transport failures
+                error_type = (
+                    f"HTTP {exc.response.status_code}"
+                    if isinstance(exc, httpx.HTTPStatusError)
+                    else type(exc).__name__
+                )
                 self.notifications.mark_email_failed(
-                    notification_id, type(exc).__name__
+                    notification_id, error_type
                 )
                 self.unit_of_work.commit()
                 logger.error(
                     "Email delivery failed for notification %s (%s)",
                     notification_id,
-                    type(exc).__name__,
+                    error_type,
                 )
                 failed += 1
             else:
@@ -108,10 +142,10 @@ class NotificationDeliveryWorker:
 
 
 def deliver_queued_notifications(*, limit: int = 100) -> dict[str, int]:
-    """Run one outbox batch using the app database and configured SMTP relay."""
+    """Run one outbox batch using the configured email provider."""
     settings = get_settings()
-    if not settings.smtp_host or not settings.smtp_from_email:
-        logger.info("Email delivery is disabled until SMTP settings are configured")
+    if not settings.email_delivery_enabled:
+        logger.info("Email delivery is disabled until provider settings are configured")
         return {"claimed": 0, "sent": 0, "failed": 0}
 
     with Session(engine) as session:
@@ -119,10 +153,15 @@ def deliver_queued_notifications(*, limit: int = 100) -> dict[str, int]:
         retried = notifications.retry_failed_email_deliveries()
         if retried:
             session.commit()
+        transport: EmailTransport
+        if settings.email_provider == "brevo":
+            transport = BrevoEmailTransport(settings)
+        else:
+            transport = SMTPEmailTransport(settings)
         worker = NotificationDeliveryWorker(
             notifications=notifications,
             users=UserRepository(session),
             unit_of_work=SqlModelUnitOfWork(session),
-            transport=SMTPEmailTransport(settings),
+            transport=transport,
         )
         return worker.deliver_pending(limit=limit)

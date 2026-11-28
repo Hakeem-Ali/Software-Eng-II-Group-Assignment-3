@@ -116,6 +116,14 @@ def _gather_config() -> dict:
         "DB_ADDITIONAL_OVERFLOW": settings.db_additional_overflow,
         "DB_POOL_TIMEOUT": settings.db_pool_timeout,
         "DB_POOL_RECYCLE": settings.db_pool_recycle,
+        "EMAIL_PROVIDER": settings.email_provider,
+        "EMAIL_FROM_EMAIL": settings.email_from_email or "(unset)",
+        "BREVO_API_KEY": (
+            mask_secret(settings.brevo_api_key.get_secret_value())
+            if settings.brevo_api_key.get_secret_value()
+            else "(unset)"
+        ),
+        "EMAIL_API_TIMEOUT_SECONDS": settings.email_api_timeout_seconds,
         "SMTP_HOST": settings.smtp_host or "(unset)",
         "SMTP_PORT": settings.smtp_port,
         "SMTP_USERNAME": settings.smtp_username or "(unset)",

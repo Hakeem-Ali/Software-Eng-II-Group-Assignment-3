@@ -42,10 +42,12 @@ async def lifespan(app: FastAPI):
     seed(reset=False)
     settings = get_settings()
     delivery_task = None
-    if settings.smtp_host and settings.smtp_from_email:
+    if settings.email_delivery_enabled:
         delivery_task = asyncio.create_task(_notification_delivery_loop())
     else:
-        logger.info("Notification delivery poller not started; configure SMTP")
+        logger.info(
+            "Notification delivery poller not started; configure email provider settings"
+        )
 
     try:
         yield

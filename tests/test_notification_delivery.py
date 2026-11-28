@@ -1,5 +1,6 @@
 from email.message import EmailMessage
 
+import httpx
 import pytest
 from sqlmodel import select
 
@@ -15,6 +16,7 @@ from app.repositories.notification import NotificationRepository
 from app.repositories.unit_of_work import SqlModelUnitOfWork
 from app.repositories.user import UserRepository
 from app.services.notification_delivery import (
+    BrevoEmailTransport,
     NotificationDeliveryWorker,
     SMTPEmailTransport,
 )
@@ -97,6 +99,31 @@ def test_failed_email_is_recorded_and_can_be_retried(test_session):
     delivered = test_session.get(NotificationDelivery, notification.id)
     assert delivered.status == NotificationDeliveryStatus.SENT
     assert delivered.attempts == 2
+
+
+def test_http_email_error_records_only_status_code(test_session):
+    repository, _, notification = _notification_repository(test_session)
+    request = httpx.Request("POST", "https://api.brevo.com/v3/smtp/email")
+    response = httpx.Response(401, request=request)
+
+    class UnauthorizedTransport:
+        def send(self, recipient, subject, body):
+            raise httpx.HTTPStatusError(
+                "Unauthorized response body", request=request, response=response
+            )
+
+    worker = NotificationDeliveryWorker(
+        notifications=repository,
+        users=UserRepository(test_session),
+        unit_of_work=SqlModelUnitOfWork(test_session),
+        transport=UnauthorizedTransport(),
+    )
+
+    assert worker.deliver_pending() == {"claimed": 1, "sent": 0, "failed": 1}
+    delivery = test_session.get(NotificationDelivery, notification.id)
+    assert delivery.status == NotificationDeliveryStatus.FAILED
+    assert delivery.last_error == "HTTP 401"
+    assert "Unauthorized response body" not in delivery.last_error
 
 
 def test_web_batch_retries_failed_deliveries(monkeypatch, test_session):
@@ -238,4 +265,59 @@ def test_smtp_transport_requires_delivery_configuration():
     with pytest.raises(RuntimeError, match="SMTP_HOST and SMTP_FROM_EMAIL"):
         SMTPEmailTransport(settings).send(
             "graduate@example.com", "Subject", "Notification body"
+        )
+
+
+def test_brevo_transport_posts_email_over_https(monkeypatch):
+    calls = []
+
+    class FakeResponse:
+        def raise_for_status(self):
+            calls.append(("raise_for_status",))
+
+    def fake_post(url, *, headers, json, timeout):
+        calls.append(("post", url, headers, json, timeout))
+        return FakeResponse()
+
+    monkeypatch.setattr(
+        "app.services.notification_delivery.httpx.post", fake_post
+    )
+    settings = Settings(
+        database_uri="sqlite://",
+        secret_key="test-secret",
+        env="test",
+        email_provider="brevo",
+        email_from_email="sender@example.com",
+        brevo_api_key="test-api-key",
+    )
+
+    BrevoEmailTransport(settings).send(
+        "graduate@example.com", "Subject", "Notification body"
+    )
+
+    assert calls == [
+        (
+            "post",
+            "https://api.brevo.com/v3/smtp/email",
+            {"api-key": "test-api-key", "accept": "application/json"},
+            {
+                "sender": {"email": "sender@example.com"},
+                "to": [{"email": "graduate@example.com"}],
+                "subject": "Subject",
+                "textContent": "Notification body",
+            },
+            10,
+        ),
+        ("raise_for_status",),
+    ]
+
+
+def test_brevo_provider_requires_api_key():
+    with pytest.raises(ValueError, match="BREVO_API_KEY"):
+        Settings(
+            database_uri="sqlite://",
+            secret_key="test-secret",
+            env="test",
+            email_provider="brevo",
+            email_from_email="sender@example.com",
         )
