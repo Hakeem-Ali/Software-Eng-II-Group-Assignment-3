@@ -4,9 +4,19 @@
 <div class="app-shell">
   <header class="app-topbar">
     <a class="brand-wordmark" href="{{ url_for('index_view') }}">HireBoard</a>
-    <nav class="app-topnav" aria-label="App">
-      <a class="{{ 'is-active' if request.url.path.startswith('/app') }}" href="{{ url_for('user_home_view') }}">Home</a>
-      <a href="/docs">API docs</a>
+    <nav class="app-topnav" aria-label="Main navigation">
+      {% if user.role == "graduate" %}
+      <a class="{{ 'is-active' if request.url.path.startswith('/jobs') }}" href="{{ url_for('jobs_view') }}">Job board</a>
+      <a class="{{ 'is-active' if request.url.path.startswith('/applications') }}" href="{{ url_for('my_applications_view') }}">My applications</a>
+      <a class="{{ 'is-active' if request.url.path.startswith('/account/notifications') }}" href="{{ url_for('notification_settings_view') }}">Notifications</a>
+      {% elif user.role == "employer" %}
+      <a class="{{ 'is-active' if request.url.path.startswith('/employer') }}" href="{{ url_for('employer_dashboard_view') }}">Dashboard</a>
+      <a href="{{ url_for('listing_form_view') }}">Post a listing</a>
+      {% elif user.role == "admin" %}
+      <a class="{{ 'is-active' if request.url.path == '/admin' }}" href="{{ url_for('admin_home_view') }}">Dashboard</a>
+      <a class="{{ 'is-active' if request.url.path.startswith('/admin/listings/pending') }}" href="{{ url_for('pending_listings_view') }}">Pending listings</a>
+      <a class="{{ 'is-active' if request.url.path.startswith('/admin/exports') or request.url.path.startswith('/admin/listings/') and request.url.path.endswith('/export') }}" href="{{ url_for('admin_exports_view') }}">Applicant exports</a>
+      {% endif %}
       <a href="{{ url_for('logout') }}">Sign out</a>
       <span>{{ user.username }}</span>
     </nav>

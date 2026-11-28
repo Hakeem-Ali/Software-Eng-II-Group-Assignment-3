@@ -1,0 +1,31 @@
+{% extends "authenticated-base.html" %}
+{% block title %}Application details · HireBoard{% endblock %}
+
+{% block subpage_content %}
+<a class="back-link" href="{{ url_for('my_applications_view') }}">← Back to applications</a>
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">{{ listing.company if listing else "HireBoard" }}</p>
+    <h1>{{ listing.title if listing else "Application details" }}</h1>
+  </div>
+  <span class="status-badge">{{ application.status|replace("_", " ")|title }}</span>
+</div>
+<div class="content-panel">
+  <dl class="detail-list">
+    <div><dt>Date submitted</dt><dd>{{ application.created_at.strftime("%Y-%m-%d") if application.created_at else "—" }}</dd></div>
+    <div><dt>Current status</dt><dd>{{ application.status|replace("_", " ")|title }}</dd></div>
+  </dl>
+  <h2>Cover letter</h2>
+  {% if attachments.cover_letter %}
+  <p><a class="btn btn-outline-dark" href="{{ url_for('application_attachment_download', application_id=application.id, attachment_type='cover_letter') }}">Download {{ attachments.cover_letter.filename }}</a></p>
+  {% else %}
+  <p class="description-body">{{ application.cover_letter }}</p>
+  {% endif %}
+  <h2>Resume</h2>
+  {% if attachments.resume %}
+  <p><a class="btn btn-outline-dark" href="{{ url_for('application_attachment_download', application_id=application.id, attachment_type='resume') }}">Download {{ attachments.resume.filename }}</a></p>
+  {% else %}
+  <p class="description-body">{{ application.resume_text or "No resume was included." }}</p>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,70 @@
+{% extends "authenticated-base.html" %}
+{% block title %}Post a listing · HireBoard{% endblock %}
+
+{% block subpage_content %}
+<a class="back-link" href="{{ url_for('employer_dashboard_view') }}">← Back to dashboard</a>
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">Employer workspace</p>
+    <h1>Post a job listing</h1>
+    <p>New listings remain pending until an administrator publishes them.</p>
+  </div>
+</div>
+
+<form class="content-panel stack-form" method="post" action="{{ url_for('listing_create_action') }}">
+  <div>
+    <label class="form-label" for="title">Job title</label>
+    <input class="form-control" id="title" name="title" maxlength="160" required>
+  </div>
+  <div>
+    <label class="form-label" for="company">Company</label>
+    <input class="form-control" id="company" name="company" maxlength="160" required>
+  </div>
+  <div>
+    <label class="form-label" for="description">Description</label>
+    <textarea class="form-control" id="description" name="description" rows="7" required></textarea>
+  </div>
+  <div class="form-grid">
+    <div>
+      <label class="form-label" for="deadline">Application deadline</label>
+      <input class="form-control" type="date" id="deadline" name="deadline" min="{{ today }}" required>
+      <div class="form-text">Past dates are unavailable.</div>
+    </div>
+    <div>
+      <label class="form-label" for="apply-mode">Application method</label>
+      <select class="form-select" id="apply-mode" name="apply_mode" required>
+        <option value="on-platform-collect">Collect applications on HireBoard</option>
+        <option value="external-link">Apply through an external link</option>
+      </select>
+    </div>
+  </div>
+  <div id="external-url-field" hidden>
+    <label class="form-label" for="external-url">External application URL</label>
+    <input class="form-control" type="url" id="external-url" name="external_url" placeholder="https://example.com/careers">
+    <div class="form-text">Applicants will be sent to this website. HireBoard will not collect their application.</div>
+  </div>
+  <div class="notice">
+    <strong>Review process</strong>
+    <p>Your listing will not appear on the graduate job board until it has been published by an administrator. Application method cannot be changed after submission.</p>
+  </div>
+  <div class="form-actions">
+    <a class="btn btn-outline-secondary" href="{{ url_for('employer_dashboard_view') }}">Cancel</a>
+    <button class="btn btn-primary" type="submit">Submit listing for review</button>
+  </div>
+</form>
+{% endblock %}
+
+{% block subpage_scripts %}
+<script>
+  const applyMode = document.getElementById("apply-mode");
+  const externalUrlField = document.getElementById("external-url-field");
+  const externalUrl = document.getElementById("external-url");
+  function updateExternalUrlField() {
+    const external = applyMode.value === "external-link";
+    externalUrlField.hidden = !external;
+    externalUrl.required = external;
+  }
+  applyMode.addEventListener("change", updateExternalUrlField);
+  updateExternalUrlField();
+</script>
+{% endblock %}

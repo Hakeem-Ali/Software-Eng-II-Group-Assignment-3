@@ -1,0 +1,11 @@
+{% extends "authenticated-base.html" %}
+{% block title %}Listing unavailable · HireBoard{% endblock %}
+
+{% block subpage_content %}
+<div class="empty-state">
+  <p class="eyebrow">Listing unavailable</p>
+  <h1>This opportunity is no longer available</h1>
+  <p>It may have been unpublished or removed. Browse the job board for current opportunities.</p>
+  <a class="btn btn-primary" href="{{ url_for('jobs_view') }}">Return to job board</a>
+</div>
+{% endblock %}

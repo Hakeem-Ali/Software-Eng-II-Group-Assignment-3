@@ -1,0 +1,52 @@
+{% extends "authenticated-base.html" %}
+{% block title %}Employer dashboard · HireBoard{% endblock %}
+
+{% block subpage_content %}
+<div class="page-heading page-heading-actions">
+  <div>
+    <p class="eyebrow">Employer workspace</p>
+    <h1>Dashboard</h1>
+    <p>Track the listings you submitted and review applicants for your published roles.</p>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('listing_form_view') }}">Post a new listing</a>
+</div>
+
+<div class="summary-grid">
+  <div class="summary-card"><span>My listings</span><strong>{{ listings|length }}</strong></div>
+  <div class="summary-card"><span>Total applications</span><strong>{{ total_applications }}</strong></div>
+  <div class="summary-card"><span>Pending review</span><strong>{{ pending_count }}</strong></div>
+</div>
+
+<section class="application-section">
+  <h2>My listings</h2>
+  {% if listings %}
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead><tr><th>Listing</th><th>Apply mode</th><th>Deadline</th><th>Applicants</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody>
+      {% for listing in listings %}
+      <tr>
+        <td><strong>{{ listing.title }}</strong><br><span class="text-muted">{{ listing.company }}</span></td>
+        <td>{{ "External link" if listing.apply_mode == "external-link" else "On-platform" }}</td>
+        <td>{{ listing.deadline }}</td>
+        <td>{{ listing.applicant_count }}</td>
+        <td><span class="status-badge status-{{ listing.status }}">{{ listing.status|title }}</span></td>
+        <td>
+          {% if listing.apply_mode == "on-platform-collect" and listing.status == "published" %}
+          <a href="{{ url_for('listing_applicants_view', listing_id=listing.id) }}">View applicants</a>
+          {% else %}<span class="text-muted">{{ "Available after publication" if listing.status == "pending" else "No collected applications" }}</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <h2>No listings yet</h2>
+    <p>Submit your first listing. It will remain pending until an administrator reviews it.</p>
+    <a class="btn btn-primary" href="{{ url_for('listing_form_view') }}">Create a listing</a>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

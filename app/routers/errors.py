@@ -14,6 +14,8 @@ def status_for(error: str | None) -> int:
         return 404
     if "unknown user" in e:
         return 401
+    if "deadline cannot be in the past" in e:
+        return 422
     if (
         "admin only" in e
         or "admin reopen only" in e
@@ -30,6 +32,7 @@ def status_for(error: str | None) -> int:
         or "not open" in e
         or "do not collect" in e
         or "cannot " in e
+        or "deadline has passed" in e
     ):
         return 409
     if (
@@ -37,6 +40,8 @@ def status_for(error: str | None) -> int:
         or "unknown application action" in e
         or "apply_mode must" in e
         or "external_url required" in e
+        or "external_url must" in e
+        or "deadline must" in e
     ):
         return 422
     return 400

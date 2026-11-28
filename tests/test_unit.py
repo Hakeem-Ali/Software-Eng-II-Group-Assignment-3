@@ -169,17 +169,19 @@ def test_authenticate_user_returns_token_for_valid_credentials(monkeypatch):
     )
 
     class FakeUserRepository:
-        def get_by_username(self, username):
-            return user if username == "alice" else None
+        def get_by_username_or_email(self, identity):
+            return user if identity in {"alice", "alice@example.com"} else None
 
     monkeypatch.setattr(
         "app.services.auth_service.create_access_token",
         lambda data: {"sub": data["sub"], "role": data["role"]},
     )
 
-    token = AuthService(FakeUserRepository()).authenticate_user("alice", "secret")
+    service = AuthService(FakeUserRepository())
+    token = service.authenticate_user("alice", "secret")
 
     assert token == {"sub": "7", "role": "regular_user"}
+    assert service.authenticate_user("alice@example.com", "secret") == token
 
 
 def test_authenticate_user_returns_none_for_invalid_credentials():
@@ -191,8 +193,8 @@ def test_authenticate_user_returns_none_for_invalid_credentials():
     )
 
     class FakeUserRepository:
-        def get_by_username(self, username):
-            return user if username == "alice" else None
+        def get_by_username_or_email(self, identity):
+            return user if identity in {"alice", "alice@example.com"} else None
 
     service = AuthService(FakeUserRepository())
 
