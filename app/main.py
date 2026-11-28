@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from contextlib import asynccontextmanager
 
@@ -11,6 +12,26 @@ from app.config import get_settings
 from app.routers import api_router, router, static_files, templates
 
 logger = logging.getLogger(__name__)
+_NOTIFICATION_POLL_INTERVAL_SECONDS = 60
+
+
+async def _notification_delivery_loop() -> None:
+    from app.services.notification_delivery import deliver_queued_notifications
+
+    while True:
+        try:
+            result = await asyncio.to_thread(deliver_queued_notifications)
+            if result["sent"] or result["failed"]:
+                logger.info(
+                    "Notification delivery batch: sent=%s failed=%s",
+                    result["sent"],
+                    result["failed"],
+                )
+        except Exception as exc:  # noqa: BLE001 - keep the web app alive
+            logger.error(
+                "Notification delivery poll failed (%s)", type(exc).__name__
+            )
+        await asyncio.sleep(_NOTIFICATION_POLL_INTERVAL_SECONDS)
 
 
 @asynccontextmanager
@@ -19,7 +40,22 @@ async def lifespan(app: FastAPI):
 
     # First boot on Render often races the free Postgres instance.
     seed(reset=False)
-    yield
+    settings = get_settings()
+    delivery_task = None
+    if settings.smtp_host and settings.smtp_from_email:
+        delivery_task = asyncio.create_task(_notification_delivery_loop())
+    else:
+        logger.info("Notification delivery poller not started; configure SMTP")
+
+    try:
+        yield
+    finally:
+        if delivery_task is not None:
+            delivery_task.cancel()
+            try:
+                await delivery_task
+            except asyncio.CancelledError:
+                pass
 
 
 app = FastAPI(
@@ -41,7 +77,7 @@ async def recover_uninitialized_db(request: Request, call_next):
 
     try:
         return await call_next(request)
-    except Exception as exc:  # noqa: BLE001 — catch then re-raise if not DB init
+    except Exception as exc:
         if not recover_if_uninitialized(exc):
             raise
         logger.info("Retrying %s after database init", request.url.path)

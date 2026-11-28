@@ -158,6 +158,41 @@ def cmd_users(args: argparse.Namespace) -> None:
             )
 
 
+def cmd_deliver_notifications(args: argparse.Namespace) -> None:
+    """Deliver queued notification emails from the persistent outbox."""
+    from app.config import get_settings
+    from app.database import ensure_db_and_tables, get_cli_session
+    from app.repositories.notification import NotificationRepository
+    from app.repositories.unit_of_work import SqlModelUnitOfWork
+    from app.repositories.user import UserRepository
+    from app.services.notification_delivery import (
+        NotificationDeliveryWorker,
+        SMTPEmailTransport,
+    )
+
+    _ensure_models_loaded()
+    ensure_db_and_tables()
+    with get_cli_session() as session:
+        notifications = NotificationRepository(session)
+        if args.retry_failed:
+            retried = notifications.retry_failed_email_deliveries()
+            session.commit()
+            print(f"Requeued failed notifications: {retried}")
+        worker = NotificationDeliveryWorker(
+            notifications=notifications,
+            users=UserRepository(session),
+            unit_of_work=SqlModelUnitOfWork(session),
+            transport=SMTPEmailTransport(get_settings()),
+        )
+        result = worker.deliver_pending(limit=args.limit)
+    print(
+        "Email delivery complete: "
+        f"claimed={result['claimed']} sent={result['sent']} failed={result['failed']}"
+    )
+    if result["failed"]:
+        raise SystemExit(1)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="python manage.py",
@@ -203,6 +238,20 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_users = sub.add_parser("users", help="List users in the database")
     p_users.set_defaults(func=cmd_users)
+
+    p_deliver = sub.add_parser(
+        "deliver-notifications",
+        help="Send queued notification emails (schedule this command as a worker)",
+    )
+    p_deliver.add_argument(
+        "--limit", type=int, default=100, help="Maximum emails per run"
+    )
+    p_deliver.add_argument(
+        "--retry-failed",
+        action="store_true",
+        help="Requeue previously failed email deliveries before processing",
+    )
+    p_deliver.set_defaults(func=cmd_deliver_notifications)
 
     p_report = sub.add_parser(
         "report",

@@ -31,6 +31,24 @@ Open http://127.0.0.1:5000 — SSR auth shell; scenario JSON under `/api` and Op
 
 JSON login: `POST /api/auth/login` with `{"email","password"}`.
 
+## Notification email delivery
+
+Email notifications are written to a persistent outbox when a notification is
+created. The web service checks the outbox every 60 seconds and sends queued
+email without a separate worker. On Render Free this poller runs only while the
+web service is awake; queued emails wait while the service is spun down and are
+sent after it wakes. For guaranteed, timely delivery, use an always-on worker or
+a scheduled job instead.
+
+For Gmail SMTP, set these as environment variables on the Render web service:
+`SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_STARTTLS=true`,
+`SMTP_USERNAME` (the sending Gmail address), `SMTP_PASSWORD` (a Google
+App Password), and `SMTP_FROM_EMAIL` (the same address). Do not commit the
+password. Delivery failures are retried by the next poll. Delivery is
+at-least-once if a process exits after sending but before recording success, so
+a rare duplicate email is possible. You can also run
+`python manage.py deliver-notifications` manually to process the outbox.
+
 ## Student brief
 
 See [`ASSIGNMENT.md`](ASSIGNMENT.md) and [`docs/ACCEPTANCE.md`](docs/ACCEPTANCE.md).

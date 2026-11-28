@@ -116,6 +116,17 @@ def _gather_config() -> dict:
         "DB_ADDITIONAL_OVERFLOW": settings.db_additional_overflow,
         "DB_POOL_TIMEOUT": settings.db_pool_timeout,
         "DB_POOL_RECYCLE": settings.db_pool_recycle,
+        "SMTP_HOST": settings.smtp_host or "(unset)",
+        "SMTP_PORT": settings.smtp_port,
+        "SMTP_USERNAME": settings.smtp_username or "(unset)",
+        "SMTP_PASSWORD": (
+            mask_secret(settings.smtp_password.get_secret_value())
+            if settings.smtp_password.get_secret_value()
+            else "(unset)"
+        ),
+        "SMTP_FROM_EMAIL": settings.smtp_from_email or "(unset)",
+        "SMTP_STARTTLS": settings.smtp_starttls,
+        "SMTP_TIMEOUT_SECONDS": settings.smtp_timeout_seconds,
         "PORT (os)": os.environ.get("PORT", "(unset)"),
         "RENDER": os.environ.get("RENDER", "(unset)"),
         "RENDER_SERVICE_ID": os.environ.get("RENDER_SERVICE_ID", "(unset)"),
