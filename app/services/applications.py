@@ -10,10 +10,12 @@ from app.models.application import (
     ApplicationHistory,
     ApplicationStatus,
 )
+from app.models.application_attachment import ApplicationAttachment
+from app.models.export_audit import ExportAudit
 from app.models.listing import ApplyMode
 from app.models.notification import Notification, NotificationChannel
-from app.models.export_audit import ExportAudit
 from app.repositories.application import ApplicationRepository
+from app.repositories.application_attachment import ApplicationAttachmentRepository
 from app.repositories.export_audit import ExportAuditRepository
 from app.repositories.listing import ListingRepository
 from app.repositories.notification import NotificationRepository
@@ -24,6 +26,7 @@ from app.services.lifecycle import (
     ListingOwnerPolicy,
     ReopenPolicy,
 )
+from app.utilities.application_attachments import AttachmentUpload
 
 
 class ApplicationService:
@@ -35,6 +38,7 @@ class ApplicationService:
         notifications: NotificationRepository,
         export_audits: ExportAuditRepository,
         unit_of_work: UnitOfWork,
+        attachments: ApplicationAttachmentRepository | None = None,
     ):
         self.applications = applications
         self.listings = listings
@@ -42,6 +46,7 @@ class ApplicationService:
         self.notifications = notifications
         self.export_audits = export_audits
         self.unit_of_work = unit_of_work
+        self.attachments = attachments
 
     def _record_status_change(
         self,
@@ -74,7 +79,15 @@ class ApplicationService:
         listing_id: int,
         cover_letter: str,
         resume_text: str | None = None,
+        *,
+        cover_letter_attachment: AttachmentUpload | None = None,
+        resume_attachment: AttachmentUpload | None = None,
     ) -> dict[str, Any]:
+        if (cover_letter_attachment is None) != (resume_attachment is None):
+            return {"ok": False, "error": "both application attachments are required"}
+        if cover_letter_attachment is not None and self.attachments is None:
+            return {"ok": False, "error": "application attachment storage unavailable"}
+
         graduate = self.users.get_by_id(graduate_id)
         if graduate is None or graduate.role != "graduate":
             return {"ok": False, "error": "graduates only"}
@@ -101,11 +114,44 @@ class ApplicationService:
         application = Application(
             listing_id=listing_id,
             graduate_id=graduate_id,
-            cover_letter=cover_letter,
-            resume_text=resume_text or graduate.resume_text or "",
+            cover_letter=(
+                cover_letter_attachment.filename
+                if cover_letter_attachment
+                else cover_letter
+            ),
+            resume_text=(
+                resume_attachment.filename
+                if resume_attachment
+                else resume_text or graduate.resume_text or ""
+            ),
             status=ApplicationStatus.SUBMITTED,
         )
         self.applications.save(application)
+        if cover_letter_attachment and resume_attachment:
+            if application.id is None:
+                raise RuntimeError(
+                    "application ID was not assigned before attachment save"
+                )
+            self.attachments.add_many(
+                [
+                    ApplicationAttachment(
+                        application_id=application.id,
+                        attachment_type="cover_letter",
+                        filename=cover_letter_attachment.filename,
+                        content_type=cover_letter_attachment.content_type,
+                        size_bytes=len(cover_letter_attachment.data),
+                        data=cover_letter_attachment.data,
+                    ),
+                    ApplicationAttachment(
+                        application_id=application.id,
+                        attachment_type="resume",
+                        filename=resume_attachment.filename,
+                        content_type=resume_attachment.content_type,
+                        size_bytes=len(resume_attachment.data),
+                        data=resume_attachment.data,
+                    ),
+                ]
+            )
         self.unit_of_work.commit()
         return {
             "ok": True,

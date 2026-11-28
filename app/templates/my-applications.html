@@ -1,0 +1,60 @@
+{% extends "authenticated-base.html" %}
+{% block title %}My applications · HireBoard{% endblock %}
+
+{% block subpage_content %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">Your activity</p>
+    <h1>My applications</h1>
+    <p>Application status is updated by the employer as your application progresses.</p>
+  </div>
+</div>
+
+<section class="application-section">
+  <h2>Active applications <span class="section-count">{{ active_applications|length }}</span></h2>
+  {% if active_applications %}
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead><tr><th>Position</th><th>Company</th><th>Status</th><th>Date submitted</th><th></th></tr></thead>
+      <tbody>
+      {% for application in active_applications %}
+      <tr>
+        <td>{{ application.listing.title if application.listing else "Listing unavailable" }}</td>
+        <td>{{ application.listing.company if application.listing else "—" }}</td>
+        <td><span class="status-badge">{{ application.status|replace("_", " ")|title }}</span></td>
+        <td>{{ application.created_at.strftime("%Y-%m-%d") if application.created_at else "—" }}</td>
+        <td><a href="{{ url_for('application_detail_view', application_id=application.id) }}">Details</a></td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state compact"><p>You have no active applications.</p><a href="{{ url_for('jobs_view') }}">Browse jobs</a></div>
+  {% endif %}
+</section>
+
+<section class="application-section">
+  <h2>History <span class="section-count">{{ history|length }}</span></h2>
+  {% if history %}
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead><tr><th>Position</th><th>Company</th><th>Status</th><th>Date submitted</th><th></th></tr></thead>
+      <tbody>
+      {% for application in history %}
+      <tr>
+        <td>{{ application.listing.title if application.listing else "Listing unavailable" }}</td>
+        <td>{{ application.listing.company if application.listing else "—" }}</td>
+        <td><span class="status-badge status-{{ application.status }}">{{ application.status|title }}</span></td>
+        <td>{{ application.created_at.strftime("%Y-%m-%d") if application.created_at else "—" }}</td>
+        <td><a href="{{ url_for('application_detail_view', application_id=application.id) }}">Details</a></td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state compact"><p>No completed applications yet.</p></div>
+  {% endif %}
+</section>
+{% endblock %}

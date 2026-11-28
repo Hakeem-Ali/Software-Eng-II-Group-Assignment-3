@@ -1,0 +1,78 @@
+{% extends "authenticated-base.html" %}
+{% block title %}Applicants · {{ listing.title }} · HireBoard{% endblock %}
+
+{% block subpage_content %}
+<a class="back-link" href="{{ url_for('employer_dashboard_view') }}">← Back to dashboard</a>
+<div class="page-heading page-heading-actions">
+  <div>
+    <p class="eyebrow">{{ listing.company }} · {{ listing.apply_mode|replace("-", " ")|title }}</p>
+    <h1>Applicants for {{ listing.title }}</h1>
+    <p>Deadline: {{ listing.deadline }} · Status: {{ listing.status|title }}</p>
+  </div>
+  <span class="status-badge">{{ applicants|length }} applicant{{ "" if applicants|length == 1 else "s" }}</span>
+</div>
+
+{% if applicants %}
+<div class="applicant-list">
+  {% for applicant in applicants %}
+  <article class="content-panel applicant-card">
+    <div class="applicant-heading">
+      <div>
+        <h2>{{ applicant.username }}</h2>
+        <a href="mailto:{{ applicant.email }}">{{ applicant.email }}</a>
+      </div>
+      <span class="status-badge status-{{ applicant.status }}">{{ applicant.status|replace("_", " ")|title }}</span>
+    </div>
+    <p class="text-muted">Submitted {{ applicant.created_at.strftime("%Y-%m-%d") if applicant.created_at else "" }}</p>
+    <div class="applicant-materials">
+      <section>
+        <h3>Cover letter</h3>
+        {% if applicant.attachments.cover_letter %}
+        <p><a class="btn btn-outline-dark" href="{{ url_for('application_attachment_download', application_id=applicant.id, attachment_type='cover_letter') }}">Download {{ applicant.attachments.cover_letter.filename }}</a></p>
+        {% else %}
+        <p class="description-body">{{ applicant.cover_letter }}</p>
+        {% endif %}
+      </section>
+      <section>
+        <h3>Resume</h3>
+        {% if applicant.attachments.resume %}
+        <p><a class="btn btn-outline-dark" href="{{ url_for('application_attachment_download', application_id=applicant.id, attachment_type='resume') }}">Download {{ applicant.attachments.resume.filename }}</a></p>
+        {% else %}
+        <p class="description-body">{{ applicant.resume_text or "No resume text provided." }}</p>
+        {% endif %}
+      </section>
+    </div>
+    {% if applicant.available_actions %}
+    <form class="form-actions" method="post" action="{{ url_for('application_transition_action', application_id=applicant.id) }}">
+      <input type="hidden" name="listing_id" value="{{ listing.id }}">
+      {% for action in applicant.available_actions %}
+      <button class="btn {{ 'btn-outline-danger' if action == 'reject' else 'btn-primary' }}" type="submit" name="action" value="{{ action }}" {% if action == "reject" %}data-confirm="Reject this application?"{% endif %}>
+        {{ {"mark_reviewed": "Mark as reviewed", "shortlist": "Shortlist", "reject": "Reject", "hire": "Mark as hired"}[action] }}
+      </button>
+      {% endfor %}
+    </form>
+    {% else %}
+    <p class="text-muted mb-0">No further employer actions are available for this application.</p>
+    {% endif %}
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+  <h2>No applicants yet</h2>
+  <p>Applications collected through HireBoard will appear here.</p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block subpage_scripts %}
+<script>
+  document.querySelectorAll("[data-confirm]").forEach((button) => {
+    button.form.addEventListener("submit", (event) => {
+      if (event.submitter === button && !window.confirm(button.dataset.confirm)) {
+        event.preventDefault();
+      }
+    });
+  });
+</script>
+{% endblock %}

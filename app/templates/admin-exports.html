@@ -1,0 +1,33 @@
+{% extends "authenticated-base.html" %}
+{% block title %}Applicant exports · HireBoard{% endblock %}
+
+{% block subpage_content %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">Administration</p>
+    <h1>Applicant package exports</h1>
+    <p>Choose a listing to review the export count and download its applicant package.</p>
+  </div>
+</div>
+
+{% if listings %}
+<div class="table-responsive">
+  <table class="table align-middle">
+    <thead><tr><th>Listing</th><th>Company</th><th>Status</th><th>Applicants</th><th></th></tr></thead>
+    <tbody>
+    {% for listing in listings %}
+    <tr>
+      <td>{{ listing.title }}</td>
+      <td>{{ listing.company }}</td>
+      <td><span class="status-badge status-{{ listing.status }}">{{ listing.status|title }}</span></td>
+      <td>{{ listing.applicant_count }}</td>
+      <td><a href="{{ url_for('admin_export_view', listing_id=listing.id) }}">Review export</a></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="empty-state"><h2>No listings available</h2><p>Applicant exports will be available after listings are created.</p></div>
+{% endif %}
+{% endblock %}

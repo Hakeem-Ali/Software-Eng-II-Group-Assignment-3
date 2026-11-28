@@ -44,6 +44,9 @@ class UserRepository:
     def get_by_email(self, email: str) -> Optional[User]:
         return self.db.exec(select(User).where(User.email == email)).one_or_none()
 
+    def get_by_username_or_email(self, identity: str) -> Optional[User]:
+        return self.get_by_username(identity) or self.get_by_email(identity)
+
     def get_by_id(self, user_id: int) -> Optional[User]:
         return self.db.get(User, user_id)
 

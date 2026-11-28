@@ -53,11 +53,29 @@ def test_status_for_maps_service_errors():
         ("application already submitted", 409),
         ("cannot deny listing with status denied", 409),
         ("use the admin reopen operation", 422),
+        ("deadline cannot be in the past", 422),
         ("something unexpected", 400),
         (None, 400),
     ]
     for message, expected in cases:
         assert status_for(message) == expected, message
+
+
+def test_listing_api_rejects_a_past_deadline():
+    response = client.post(
+        "/api/employer/listings",
+        json={
+            "title": "Past deadline",
+            "company": "Acme",
+            "description": "A listing with a past deadline.",
+            "apply_mode": "on-platform-collect",
+            "deadline": "2000-01-01",
+            "actor_id": EMPLOYER,
+        },
+    )
+
+    assert response.status_code == 422
+    assert response.json()["detail"] == "deadline cannot be in the past"
 
 
 def test_active_applications_lists_my_application():

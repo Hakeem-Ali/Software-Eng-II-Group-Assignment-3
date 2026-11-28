@@ -1,0 +1,40 @@
+{% extends "authenticated-base.html" %}
+{% block title %}Export applicants · HireBoard{% endblock %}
+
+{% block subpage_content %}
+<a class="back-link" href="{{ url_for('admin_exports_view') }}">← Back to applicant exports</a>
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">Administration · Listing {{ listing.id }}</p>
+    <h1>Export applicant package</h1>
+  </div>
+</div>
+
+<section class="content-panel export-summary">
+  <div>
+    <h2>{{ listing.title }}</h2>
+    <p>{{ listing.company }} · {{ listing.status|title }}</p>
+  </div>
+  <div class="export-count"><span>Applicants to export</span><strong>{{ applicant_count }}</strong></div>
+</section>
+
+<div class="notice notice-warning">
+  <strong>Sensitive personal data</strong>
+  <p>This package contains applicants' identifiers, cover letters, and resume text. Download and store it securely; the export is recorded for audit.</p>
+</div>
+
+<form method="post" action="{{ url_for('admin_export_action', listing_id=listing.id) }}" data-confirm="Export {{ applicant_count }} applicant record(s)? This will be recorded in the audit log.">
+  <button class="btn btn-primary" type="submit" {% if applicant_count == 0 %}disabled{% endif %}>Download applicant package</button>
+</form>
+{% if applicant_count == 0 %}<p class="form-text mt-2">There are no applicants to export for this listing.</p>{% endif %}
+{% endblock %}
+
+{% block subpage_scripts %}
+<script>
+  document.querySelectorAll("form[data-confirm]").forEach((form) => {
+    form.addEventListener("submit", (event) => {
+      if (!window.confirm(form.dataset.confirm)) event.preventDefault();
+    });
+  });
+</script>
+{% endblock %}

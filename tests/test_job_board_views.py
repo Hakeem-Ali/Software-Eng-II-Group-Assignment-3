@@ -1,0 +1,373 @@
+"""Browser-view tests for authenticated job-board workflows."""
+
+from datetime import datetime, timezone
+
+from fastapi.testclient import TestClient
+from sqlmodel import Session, select
+
+from app.database import engine
+from app.main import app
+from app.models.application_attachment import ApplicationAttachment
+from app.seed import seed
+
+ADMIN = ("admin", "admin-dev")
+GRADUATE = ("grad.dcit", "grad-dev")
+EMPLOYER = ("employer", "employer-dev")
+OTHER_EMPLOYER = ("employer2", "employer-dev")
+
+
+def new_client() -> TestClient:
+    return TestClient(app)
+
+
+def login(client: TestClient, credentials: tuple[str, str]) -> None:
+    response = client.post(
+        "/login",
+        data={"username": credentials[0], "password": credentials[1]},
+        follow_redirects=False,
+    )
+    assert response.status_code == 303
+
+
+def setup_function() -> None:
+    seed(reset=True)
+
+
+def application_files(
+    cover_letter: bytes = b"%PDF-1.7\ncover letter",
+    resume: bytes = b"%PDF-1.7\nresume",
+):
+    return {
+        "cover_letter": ("cover letter.pdf", cover_letter, "application/pdf"),
+        "resume": ("resume.pdf", resume, "application/pdf"),
+    }
+
+
+def test_graduate_job_board_shows_only_live_published_listings():
+    client = new_client()
+    login(client, GRADUATE)
+
+    response = client.get("/jobs")
+
+    assert response.status_code == 200
+    assert "Junior Software Engineer" in response.text
+    assert "Data Analyst" in response.text
+    assert "Graduate Web Developer" in response.text
+    assert "QA Intern" not in response.text
+    assert "Expired Analyst Role" not in response.text
+    assert "Notification settings" in response.text
+
+
+def test_unavailable_job_detail_renders_helpful_not_found_page():
+    client = new_client()
+    login(client, GRADUATE)
+
+    response = client.get("/jobs/999")
+
+    assert response.status_code == 404
+    assert "This opportunity is no longer available" in response.text
+
+
+def test_graduate_can_submit_and_view_application():
+    client = new_client()
+    login(client, GRADUATE)
+
+    submitted = client.post(
+        "/jobs/1/apply",
+        files=application_files(
+            b"%PDF-1.7\nI am interested.",
+            b"%PDF-1.7\nMy resume",
+        ),
+        follow_redirects=False,
+    )
+    assert submitted.status_code == 303
+    assert submitted.headers["location"] == "/applications"
+
+    applications = client.get("/applications")
+    assert applications.status_code == 200
+    assert "Junior Software Engineer" in applications.text
+    assert "Submitted" in applications.text
+
+    details = client.get("/applications/1")
+    assert details.status_code == 200
+    assert "Download cover letter.pdf" in details.text
+    assert "Download resume.pdf" in details.text
+
+    cover_letter = client.get(
+        "/applications/1/attachments/cover_letter"
+    )
+    assert cover_letter.status_code == 200
+    assert cover_letter.content == b"%PDF-1.7\nI am interested."
+    assert cover_letter.headers["content-disposition"].endswith(
+        "filename*=UTF-8''cover%20letter.pdf"
+    )
+    with Session(engine) as session:
+        attachments = session.exec(
+            select(ApplicationAttachment).where(
+                ApplicationAttachment.application_id == 1
+            )
+        ).all()
+    assert {attachment.attachment_type for attachment in attachments} == {
+        "cover_letter",
+        "resume",
+    }
+    assert all(
+        attachment.size_bytes == len(attachment.data)
+        for attachment in attachments
+    )
+
+
+def test_application_requires_two_valid_supported_files():
+    client = new_client()
+    login(client, GRADUATE)
+
+    responses = [
+        client.post(
+            "/jobs/1/apply",
+            files={
+                "cover_letter": (
+                    "letter.exe",
+                    b"not a document",
+                    "application/octet-stream",
+                ),
+                "resume": ("resume.pdf", b"%PDF-1.7\nresume", "application/pdf"),
+            },
+            follow_redirects=False,
+        ),
+        client.post(
+            "/jobs/1/apply",
+            files={
+                "cover_letter": ("letter.pdf", b"not a PDF", "application/pdf"),
+                "resume": ("resume.pdf", b"%PDF-1.7\nresume", "application/pdf"),
+            },
+            follow_redirects=False,
+        ),
+        client.post(
+            "/jobs/1/apply",
+            files={
+                "cover_letter": (
+                    "letter.pdf",
+                    b"%PDF-" + b"x" * (5 * 1024 * 1024),
+                    "application/pdf",
+                ),
+                "resume": ("resume.pdf", b"%PDF-1.7\nresume", "application/pdf"),
+            },
+            follow_redirects=False,
+        ),
+        client.post(
+            "/jobs/1/apply",
+            files={
+                "cover_letter": ("letter.pdf", b"%PDF-1.7\nletter", "application/pdf")
+            },
+            follow_redirects=False,
+        ),
+    ]
+
+    assert all(response.status_code == 303 for response in responses)
+    applications = client.get(
+        "/api/graduates/applications", params={"actor_id": 2}
+    ).json()["applications"]
+    assert applications == []
+
+
+def test_external_link_detail_does_not_render_application_form():
+    client = new_client()
+    published = client.post(
+        "/api/admin/listings/2/publish",
+        json={"actor_id": 1},
+    )
+    assert published.status_code == 200
+
+    login(client, GRADUATE)
+    response = client.get("/jobs/2")
+
+    assert response.status_code == 200
+    assert "https://example.com/apply/qa" in response.text
+    assert "Continue to employer" in response.text
+    assert "cover_letter" not in response.text
+
+
+def test_employer_dashboard_is_scoped_and_can_submit_listing():
+    client = new_client()
+    login(client, EMPLOYER)
+
+    dashboard = client.get("/employer")
+    assert dashboard.status_code == 200
+    assert "Junior Software Engineer" in dashboard.text
+    assert "Expired Analyst Role" not in dashboard.text
+    assert "grad.dcit@example.com" not in dashboard.text
+
+    submitted = client.post(
+        "/employer/listings/new",
+        data={
+            "title": "Product Designer",
+            "company": "Acme Soft",
+            "description": "Design product experiences.",
+            "apply_mode": "external-link",
+            "deadline": "2099-12-31",
+            "external_url": "https://example.com/jobs/designer",
+        },
+        follow_redirects=False,
+    )
+    assert submitted.status_code == 303
+    assert submitted.headers["location"] == "/employer"
+    assert "Listing submitted" in client.get("/employer").text
+
+
+def test_listing_form_disables_dates_before_today():
+    client = new_client()
+    login(client, EMPLOYER)
+
+    response = client.get("/employer/listings/new")
+
+    assert response.status_code == 200
+    assert 'type="date"' in response.text
+    assert f'min="{datetime.now(timezone.utc).date().isoformat()}"' in response.text
+
+
+def test_external_listing_rejects_non_http_application_urls():
+    client = new_client()
+    login(client, EMPLOYER)
+
+    response = client.post(
+        "/employer/listings/new",
+        data={
+            "title": "Unsafe link",
+            "company": "Acme Soft",
+            "description": "A listing with an invalid URL.",
+            "apply_mode": "external-link",
+            "deadline": "2099-12-31",
+            "external_url": "javascript:alert(1)",
+        },
+        follow_redirects=False,
+    )
+
+    assert response.status_code == 303
+    assert response.headers["location"] == "/employer/listings/new"
+    assert "Unsafe link" not in client.get("/employer").text
+
+
+def test_role_restricted_views_return_forbidden():
+    graduate = new_client()
+    login(graduate, GRADUATE)
+    assert graduate.get("/employer").status_code == 403
+    assert graduate.get("/admin/listings/pending").status_code == 403
+
+
+def test_only_listing_owner_can_review_applicants():
+    graduate = new_client()
+    login(graduate, GRADUATE)
+    applied = graduate.post(
+        "/jobs/1/apply",
+        files=application_files(b"%PDF-1.7\nCover note", b"%PDF-1.7\nResume"),
+        follow_redirects=False,
+    )
+    assert applied.status_code == 303
+
+    owner = new_client()
+    login(owner, EMPLOYER)
+    applicants = owner.get("/employer/listings/1/applicants")
+    assert applicants.status_code == 200
+    assert "grad.dcit@example.com" in applicants.text
+    assert "Download cover letter.pdf" in applicants.text
+    assert "Mark as reviewed" in applicants.text
+    attachment = owner.get("/applications/1/attachments/resume")
+    assert attachment.status_code == 200
+    assert attachment.content == b"%PDF-1.7\nResume"
+
+    transition = owner.post(
+        "/employer/applications/1/transition",
+        data={"listing_id": 1, "action": "mark_reviewed"},
+        follow_redirects=False,
+    )
+    assert transition.status_code == 303
+    assert "Reviewed" in graduate.get("/applications").text
+
+    other = new_client()
+    login(other, OTHER_EMPLOYER)
+    assert other.get("/employer/listings/1/applicants").status_code == 403
+    other_graduate = new_client()
+    login(other_graduate, ("grad.other", "grad-dev"))
+    assert (
+        other_graduate.get("/applications/1/attachments/resume").status_code == 403
+    )
+
+
+def test_admin_can_review_pending_and_download_audited_export():
+    graduate = new_client()
+    login(graduate, GRADUATE)
+    assert graduate.post(
+        "/jobs/1/apply",
+        files=application_files(
+            b"%PDF-1.7\nSensitive cover note",
+            b"%PDF-1.7\nSensitive resume",
+        ),
+        follow_redirects=False,
+    ).status_code == 303
+
+    admin = new_client()
+    login(admin, ADMIN)
+    pending = admin.get("/admin/listings/pending")
+    assert pending.status_code == 200
+    assert "QA Intern" in pending.text
+    assert "Publish listing" in pending.text
+
+    export_page = admin.get("/admin/listings/1/export")
+    assert export_page.status_code == 200
+    assert "1" in export_page.text
+    assert "Sensitive personal data" in export_page.text
+
+    package = admin.post("/admin/listings/1/export")
+    assert package.status_code == 200
+    assert "attachment;" in package.headers["content-disposition"]
+    assert package.headers["cache-control"] == "no-store"
+    exported_applicants = package.json()
+    assert exported_applicants[0]["cover_letter"] == "cover letter.pdf"
+    assert package.headers["content-type"].startswith("application/json")
+
+
+def test_notification_subscription_controls_follow_graduate_eligibility():
+    client = new_client()
+    login(client, GRADUATE)
+
+    subscribed = client.post(
+        "/account/notifications/subscribe",
+        follow_redirects=False,
+    )
+    assert subscribed.status_code == 303
+    assert "You are subscribed" in client.get("/account/notifications").text
+
+    unsubscribed = client.post(
+        "/account/notifications/unsubscribe",
+        follow_redirects=False,
+    )
+    assert unsubscribed.status_code == 303
+    assert "Not subscribed" in client.get("/account/notifications").text
+
+    ineligible = new_client()
+    login(ineligible, ("grad.other", "grad-dev"))
+    settings = ineligible.get("/account/notifications")
+    assert settings.status_code == 200
+    assert "Only eligible DCIT graduates" in settings.text
+    assert "name=\"action\"" not in settings.text
+
+
+def test_listing_submission_rejects_past_deadline():
+    client = new_client()
+    login(client, EMPLOYER)
+    submitted = client.post(
+        "/employer/listings/new",
+        data={
+            "title": "Expired role",
+            "company": "Acme",
+            "description": "Past deadline.",
+            "apply_mode": "on-platform-collect",
+            "deadline": "2020-01-01",
+        },
+        follow_redirects=False,
+    )
+    assert submitted.status_code == 303
+    assert submitted.headers["location"] == "/employer/listings/new"
+    form = client.get("/employer/listings/new")
+    assert "deadline cannot be in the past" in form.text
+    assert "Expired role" not in client.get("/employer").text

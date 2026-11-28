@@ -1,0 +1,36 @@
+{% extends "authenticated-base.html" %}
+{% block title %}Notification preferences · HireBoard{% endblock %}
+
+{% block subpage_content %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">Account</p>
+    <h1>Notification preferences</h1>
+    <p>Manage email notifications when new eligible opportunities are published.</p>
+  </div>
+</div>
+
+<section class="content-panel">
+  <h2>Subscription status</h2>
+  <p>Current state: <strong>{{ "Subscribed" if subscribed else "Not subscribed" }}</strong></p>
+  {% if not eligible %}
+  <div class="notice notice-warning">
+    <strong>Subscription unavailable</strong>
+    <p>Only eligible DCIT graduates may subscribe to job notifications.</p>
+  </div>
+  {% elif subscribed %}
+  <form method="post" action="{{ url_for('notification_unsubscribe_action') }}">
+    <button class="btn btn-outline-danger" type="submit">Unsubscribe</button>
+  </form>
+  {% else %}
+  <form method="post" action="{{ url_for('notification_subscribe_action') }}">
+    <button class="btn btn-primary" type="submit">Subscribe</button>
+  </form>
+  {% endif %}
+</section>
+
+<aside class="notice">
+  <strong>What these notifications include</strong>
+  <p>Only published on-platform listings trigger subscriber notifications. External-link listings do not send subscriber notifications.</p>
+</aside>
+{% endblock %}

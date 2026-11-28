@@ -1,0 +1,53 @@
+{% extends "authenticated-base.html" %}
+{% block title %}Job board · HireBoard{% endblock %}
+
+{% block subpage_content %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">Opportunities</p>
+    <h1>Job board</h1>
+    <p>Browse published opportunities that are still accepting applications.</p>
+  </div>
+</div>
+
+<form class="search-form" method="get" action="{{ url_for('jobs_view') }}">
+  <label class="visually-hidden" for="job-search">Search jobs</label>
+  <input class="form-control" id="job-search" name="q" value="{{ query }}" placeholder="Search title, company, or description">
+  <button class="btn btn-dark" type="submit">Search</button>
+  {% if query %}<a class="btn btn-outline-secondary" href="{{ url_for('jobs_view') }}">Clear</a>{% endif %}
+</form>
+
+{% if jobs %}
+<div class="listing-grid">
+  {% for job in jobs %}
+  <article class="listing-card">
+    <div class="listing-card-main">
+      <div>
+        <h2>{{ job.title }}</h2>
+        <p class="listing-company">{{ job.company }}</p>
+      </div>
+      <span class="status-badge">{{ "External application" if job.apply_mode == "external-link" else "On-platform" }}</span>
+    </div>
+    <p>{{ job.description }}</p>
+    <div class="listing-card-footer">
+      <span>Deadline: <strong>{{ job.deadline }}</strong></span>
+      <a class="btn btn-primary" href="{{ url_for('job_detail_view', listing_id=job.id) }}">View details</a>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+  <h2>{{ "No matching jobs" if query else "No live listings right now" }}</h2>
+  <p>{% if query %}Try a different search term.{% else %}Published opportunities will appear here while their application deadlines are open.{% endif %}</p>
+</div>
+{% endif %}
+
+<aside class="subscription-callout">
+  <div>
+    <h2>Job notifications</h2>
+    <p>Subscription: <strong>{{ "Subscribed" if subscribed else "Not subscribed" }}</strong></p>
+  </div>
+  <a class="btn btn-outline-dark" href="{{ url_for('notification_settings_view') }}">Notification settings</a>
+</aside>
+{% endblock %}

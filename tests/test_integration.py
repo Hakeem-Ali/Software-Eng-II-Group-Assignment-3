@@ -1,3 +1,5 @@
+from datetime import datetime, timedelta, timezone
+
 import jwt
 from sqlmodel import select
 
@@ -89,6 +91,7 @@ def test_login(test_session):
     service.register_user("alice", "alice@example.com", "secret")
 
     token = service.authenticate_user("alice", "secret")
+    email_token = service.authenticate_user("alice@example.com", "secret")
     settings = get_settings()
     payload = jwt.decode(
         token,
@@ -98,6 +101,13 @@ def test_login(test_session):
 
     assert payload["sub"] == str(repository.get_by_username("alice").id)
     assert payload["role"] == "regular_user"
+    assert email_token is not None
+    email_payload = jwt.decode(
+        email_token,
+        settings.secret_key,
+        algorithms=[settings.jwt_algorithm],
+    )
+    assert email_payload["sub"] == payload["sub"]
 
 
 def test_register_user(test_session):
@@ -258,6 +268,14 @@ def test_listing_submission_validates_apply_modes_and_pending_state(test_session
         ApplyMode.ON_PLATFORM_COLLECT.value,
         "2099-12-31",
     )
+    past_deadline = service.submit_listing(
+        employer.id,
+        "Past deadline",
+        "Test Company",
+        "A deadline in the past",
+        ApplyMode.ON_PLATFORM_COLLECT.value,
+        (datetime.now(timezone.utc).date() - timedelta(days=1)).isoformat(),
+    )
 
     assert internal["ok"] is True
     assert external["ok"] is True
@@ -273,6 +291,10 @@ def test_listing_submission_validates_apply_modes_and_pending_state(test_session
         "error": "apply_mode must be external-link|on-platform-collect",
     }
     assert unauthorized == {"ok": False, "error": "employers only"}
+    assert past_deadline == {
+        "ok": False,
+        "error": "deadline cannot be in the past",
+    }
 
 
 def test_listing_moderation_and_notifications_use_eligible_subscribers(

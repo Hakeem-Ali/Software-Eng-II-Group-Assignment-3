@@ -33,6 +33,15 @@ USERS = [
     ),
     ("employer", "employer@example.com", "employer-dev", "employer", None, None, None),
     ("employer2", "employer2@example.com", "employer-dev", "employer", None, None, None),
+    (
+        "nathan.gomez",
+        "nathan.gomez@my.uwi.edu",
+        "grad-dev",
+        "graduate",
+        "DCIT",
+        "software",
+        "DCIT graduate resume - Python, web.",
+    ),
 ]
 
 
@@ -47,25 +56,22 @@ def seed(*, reset: bool = False) -> None:
     ensure_db_and_tables()
 
     with Session(engine) as session:
-        existing = session.exec(select(User)).first()
-        if existing and not reset:
-            return
-        if existing and reset:
-            # Tables were dropped above; continue to insert.
-            pass
-
         for username, email, password, role, programme, field, resume in USERS:
-            session.add(
-                User(
-                    username=username,
-                    email=email,
-                    password=encrypt_password(password),
-                    role=role,
-                    programme=programme,
-                    field_preference=field,
-                    resume_text=resume,
+            existing_user = session.exec(
+                select(User).where(User.email == email)
+            ).first()
+            if existing_user is None:
+                session.add(
+                    User(
+                        username=username,
+                        email=email,
+                        password=encrypt_password(password),
+                        role=role,
+                        programme=programme,
+                        field_preference=field,
+                        resume_text=resume,
+                    )
                 )
-            )
         session.commit()
 
         employer = session.exec(
@@ -75,44 +81,76 @@ def seed(*, reset: bool = False) -> None:
             select(User).where(User.email == "employer2@example.com")
         ).one()
 
-        session.add_all(
-            [
-                Listing(
-                    employer_id=employer.id,
-                    title="Junior Software Engineer",
-                    company="Acme Soft",
-                    description="Build APIs and small UIs.",
-                    apply_mode="on-platform-collect",
-                    external_url=None,
-                    deadline="2099-12-31",
-                    status="published",
-                ),
-                Listing(
-                    employer_id=employer.id,
-                    title="QA Intern",
-                    company="Acme Soft",
-                    description="Manual + light automation.",
-                    apply_mode="external-link",
-                    external_url="https://example.com/apply/qa",
-                    deadline="2099-06-30",
-                    status="pending",
-                ),
-                Listing(
-                    employer_id=employer2.id,
-                    title="Expired Analyst Role",
-                    company="PastCo",
-                    description="Should not appear after deadline.",
-                    apply_mode="on-platform-collect",
-                    external_url=None,
-                    deadline="2020-01-01",
-                    status="published",
-                ),
-            ]
-        )
+        seed_listings = [
+            Listing(
+                employer_id=employer.id,
+                title="Junior Software Engineer",
+                company="Acme Soft",
+                description="Build APIs and small UIs.",
+                apply_mode="on-platform-collect",
+                external_url=None,
+                deadline="2099-12-31",
+                status="published",
+            ),
+            Listing(
+                employer_id=employer.id,
+                title="QA Intern",
+                company="Acme Soft",
+                description="Manual + light automation.",
+                apply_mode="external-link",
+                external_url="https://example.com/apply/qa",
+                deadline="2099-06-30",
+                status="pending",
+            ),
+            Listing(
+                employer_id=employer2.id,
+                title="Data Analyst",
+                company="XYZ Corp",
+                description="Analyse and report on business data.",
+                apply_mode="external-link",
+                external_url="https://example.com/apply/data-analyst",
+                deadline="2099-12-20",
+                status="published",
+            ),
+            Listing(
+                employer_id=employer.id,
+                title="Graduate Web Developer",
+                company="Northstar Digital",
+                description="Build and maintain responsive web applications.",
+                apply_mode="on-platform-collect",
+                external_url=None,
+                deadline="2099-11-30",
+                status="published",
+            ),
+            Listing(
+                employer_id=employer2.id,
+                title="Expired Analyst Role",
+                company="PastCo",
+                description="Should not appear after deadline.",
+                apply_mode="on-platform-collect",
+                external_url=None,
+                deadline="2020-01-01",
+                status="published",
+            ),
+        ]
+        for listing in seed_listings:
+            existing_listing = session.exec(
+                select(Listing).where(
+                    Listing.employer_id == listing.employer_id,
+                    Listing.title == listing.title,
+                    Listing.company == listing.company,
+                )
+            ).first()
+            if existing_listing is None:
+                session.add(listing)
         session.commit()
 
         grad = session.exec(
             select(User).where(User.email == "grad.dcit@example.com")
         ).one()
-        session.add(Subscription(graduate_id=grad.id))
-        session.commit()
+        subscription = session.exec(
+            select(Subscription).where(Subscription.graduate_id == grad.id)
+        ).first()
+        if subscription is None:
+            session.add(Subscription(graduate_id=grad.id))
+            session.commit()

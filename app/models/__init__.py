@@ -10,11 +10,12 @@ from app.models.application import (
     IllegalTransitionError,
     UnauthorizedTransitionError,
 )
+from app.models.application_attachment import ApplicationAttachment
+from app.models.export_audit import ExportAudit
 from app.models.listing import ApplyMode, Listing, ListingStatus
 from app.models.notification import Notification, NotificationChannel
 from app.models.subscription import Subscription
 from app.models.user import User
-from app.models.export_audit import ExportAudit
 
 __all__ = [
     "User",
@@ -23,6 +24,7 @@ __all__ = [
     "Subscription",
     "Notification",
     "ApplicationHistory",
+    "ApplicationAttachment",
     "ApplicationStatus",
     "ApplyMode",
     "ListingStatus",

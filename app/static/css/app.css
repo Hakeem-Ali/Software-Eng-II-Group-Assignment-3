@@ -361,3 +361,417 @@ a {
   color: var(--brand-ink);
   border: 1px solid color-mix(in srgb, var(--brand-ink) 25%, transparent);
 }
+
+/* —— Job-board views —— */
+.app-main {
+  max-width: 1120px;
+}
+
+.page-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.page-heading h1,
+.detail-heading h1 {
+  margin-bottom: 0.45rem;
+}
+
+.page-heading p,
+.detail-heading p {
+  margin-bottom: 0;
+}
+
+.page-heading-actions {
+  align-items: center;
+}
+
+.eyebrow {
+  color: var(--brand-accent-2) !important;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  margin-bottom: 0.35rem !important;
+  text-transform: uppercase;
+}
+
+.search-form {
+  display: flex;
+  gap: 0.65rem;
+  margin: 1.5rem 0;
+}
+
+.search-form .form-control {
+  min-width: 0;
+}
+
+.listing-grid,
+.review-list,
+.applicant-list {
+  display: grid;
+  gap: 1rem;
+}
+
+.listing-card,
+.content-panel,
+.subscription-callout,
+.empty-state {
+  background: #fff;
+  border: 1px solid #d5dde5;
+  border-radius: var(--brand-radius);
+  padding: clamp(1rem, 2.5vw, 1.5rem);
+}
+
+.listing-card h2,
+.content-panel h2,
+.empty-state h2 {
+  font-family: var(--brand-font-display);
+  font-size: 1.2rem;
+  margin: 0 0 0.35rem;
+}
+
+.listing-card > p,
+.content-panel > p,
+.empty-state p {
+  color: var(--brand-muted);
+}
+
+.listing-card-main,
+.listing-card-footer,
+.detail-heading,
+.applicant-heading,
+.export-summary,
+.subscription-callout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.listing-company {
+  margin-bottom: 0 !important;
+}
+
+.listing-card-footer {
+  border-top: 1px solid #e5e9ee;
+  margin-top: 1rem;
+  padding-top: 1rem;
+}
+
+.status-badge {
+  align-items: center;
+  background: #e8edf2;
+  border: 1px solid #cbd4dd;
+  border-radius: 999px;
+  color: #263341;
+  display: inline-flex;
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 0.3rem 0.7rem;
+  white-space: nowrap;
+}
+
+.status-pending {
+  background: #fff4d8;
+  border-color: #e7cd84;
+}
+
+.status-published,
+.status-hired {
+  background: #e3f3e8;
+  border-color: #add4b7;
+}
+
+.status-denied,
+.status-rejected {
+  background: #fbe8e8;
+  border-color: #e2b4b4;
+}
+
+.subscription-callout {
+  margin-top: 1.5rem;
+}
+
+.subscription-callout h2 {
+  font-family: var(--brand-font-display);
+  font-size: 1.15rem;
+  margin: 0 0 0.3rem;
+}
+
+.subscription-callout p {
+  margin-bottom: 0;
+}
+
+.empty-state {
+  margin: 1rem 0;
+  text-align: center;
+}
+
+.empty-state.compact {
+  padding: 1rem;
+}
+
+.empty-state.compact p {
+  margin-bottom: 0.5rem;
+}
+
+.search-form + .empty-state {
+  margin-top: 1.5rem;
+}
+
+.content-panel {
+  margin-bottom: 1rem;
+}
+
+.content-panel h2 + p {
+  margin-top: 0.5rem;
+}
+
+.detail-heading {
+  align-items: flex-start;
+  margin: 1rem 0 1.5rem;
+}
+
+.detail-meta {
+  align-items: flex-end;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  text-align: right;
+}
+
+.description-body {
+  color: var(--brand-ink) !important;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.back-link {
+  color: var(--brand-muted);
+  display: inline-block;
+  margin-bottom: 1rem;
+  text-decoration: none;
+}
+
+.back-link:hover {
+  color: var(--brand-ink);
+  text-decoration: underline;
+}
+
+.notice {
+  background: #f4f7fa;
+  border: 1px solid #d5dde5;
+  border-radius: var(--brand-radius);
+  margin: 1rem 0;
+  padding: 1rem 1.25rem;
+}
+
+.notice p {
+  margin: 0.35rem 0 0;
+}
+
+.notice-warning {
+  background: #fff8e6;
+  border-color: #e7cd84;
+}
+
+.notice-success {
+  background: #edf8ef;
+  border-color: #add4b7;
+}
+
+.stack-form {
+  display: grid;
+  gap: 1.15rem;
+}
+
+.form-grid,
+.applicant-materials {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.form-actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.form-actions form {
+  margin: 0;
+}
+
+.summary-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 1.5rem 0 2rem;
+}
+
+.summary-card {
+  background: #fff;
+  border: 1px solid #d5dde5;
+  border-radius: var(--brand-radius);
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 1.15rem 1.25rem;
+}
+
+.summary-card span,
+.export-count span {
+  color: var(--brand-muted);
+  font-size: 0.9rem;
+}
+
+.summary-card strong,
+.export-count strong {
+  font-family: var(--brand-font-display);
+  font-size: 1.8rem;
+}
+
+.application-section {
+  margin-top: 2rem;
+}
+
+.application-section h2 {
+  font-family: var(--brand-font-display);
+  font-size: 1.3rem;
+  margin-bottom: 1rem;
+}
+
+.section-count {
+  color: var(--brand-muted);
+  font-family: var(--brand-font-body);
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.application-section .table,
+.table-responsive .table {
+  background: #fff;
+  border-color: #d5dde5;
+  margin-bottom: 0;
+}
+
+.application-section th,
+.table-responsive th {
+  background: #eef2f6;
+  white-space: nowrap;
+}
+
+.review-card h2 {
+  font-family: var(--brand-font-display);
+  font-size: 1.35rem;
+}
+
+.review-card h3,
+.applicant-materials h3 {
+  font-size: 1rem;
+  font-weight: 700;
+  margin: 1rem 0 0.5rem;
+}
+
+.review-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  margin: 1rem 0;
+}
+
+.applicant-card .applicant-heading h2 {
+  margin-bottom: 0.2rem;
+}
+
+.applicant-card .applicant-heading a {
+  overflow-wrap: anywhere;
+}
+
+.applicant-materials section {
+  min-width: 0;
+}
+
+.detail-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 3rem;
+}
+
+.detail-list dt {
+  color: var(--brand-muted);
+  font-size: 0.85rem;
+}
+
+.detail-list dd {
+  font-weight: 650;
+  margin: 0.2rem 0 0;
+}
+
+.export-count {
+  align-items: flex-end;
+  display: flex;
+  flex-direction: column;
+}
+
+.btn-primary {
+  background: var(--brand-accent);
+  border-color: var(--brand-accent);
+  color: var(--brand-accent-ink);
+  font-weight: 650;
+}
+
+.btn-primary:hover,
+.btn-primary:focus {
+  background: color-mix(in srgb, var(--brand-accent) 88%, #000);
+  border-color: color-mix(in srgb, var(--brand-accent) 88%, #000);
+  color: var(--brand-accent-ink);
+}
+
+@media (max-width: 700px) {
+  .app-topbar,
+  .app-topnav {
+    align-items: flex-start;
+  }
+
+  .app-topbar {
+    flex-direction: column;
+  }
+
+  .app-topnav {
+    gap: 0.55rem 0.85rem;
+  }
+
+  .page-heading,
+  .page-heading-actions,
+  .listing-card-main,
+  .listing-card-footer,
+  .detail-heading,
+  .subscription-callout,
+  .export-summary {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .detail-meta,
+  .export-count {
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .search-form {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .summary-grid,
+  .form-grid,
+  .applicant-materials {
+    grid-template-columns: 1fr;
+  }
+}

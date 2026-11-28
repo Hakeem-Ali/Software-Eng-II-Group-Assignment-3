@@ -1,21 +1,29 @@
-from fastapi import APIRouter, HTTPException, Depends, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
-from fastapi import status
+from fastapi import Depends, Request
+from fastapi.responses import HTMLResponse
+
+from app.dependencies.auth import AdminDep
+from app.dependencies.services import get_listing_service
 from app.dependencies.session import SessionDep
-from app.dependencies.auth import AdminDep, IsUserLoggedIn, get_current_user, is_admin
+from app.repositories.listing import ListingRepository
+from app.services.listings import ListingService
+
 from . import router, templates
 
 
 @router.get("/admin", response_class=HTMLResponse)
-async def admin_home_view(
+def admin_home_view(
     request: Request,
     user: AdminDep,
-    db:SessionDep
+    db: SessionDep,
+    service: ListingService = Depends(get_listing_service),
 ):
+    listings = ListingRepository(db).for_graduates()
     return templates.TemplateResponse(
-        request=request, 
+        request=request,
         name="admin.html",
         context={
-            "user": user
-        }
+            "user": user,
+            "pending_count": len(service.list_pending_for_admin()),
+            "listing_count": len(listings),
+        },
     )

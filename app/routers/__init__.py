@@ -28,6 +28,7 @@ from . import (
     listings,
     notifications,
     subscriptions,
+    job_board_views,
 )
 
 api_router.include_router(board.router)

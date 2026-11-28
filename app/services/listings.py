@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+from datetime import date, datetime, timezone
 from typing import Any
+from urllib.parse import urlsplit
 
 from app.models.listing import ApplyMode, Listing, ListingStatus
 from app.models.notification import Notification, NotificationChannel
@@ -51,6 +53,16 @@ class ListingService:
             return {"ok": False, "error": "subscription not found"}
         self.unit_of_work.commit()
         return {"ok": True}
+
+    def subscription_status(self, graduate_id: int) -> dict[str, Any]:
+        graduate = self.users.get_by_id(graduate_id)
+        if graduate is None or graduate.role != "graduate":
+            return {"ok": False, "error": "graduates only"}
+        return {
+            "ok": True,
+            "eligible": graduate.is_eligible_graduate(),
+            "subscribed": self.subscriptions.get_for_graduate(graduate_id) is not None,
+        }
 
     def list_jobs_for_graduates(self) -> list[dict[str, Any]]:
         return [
@@ -110,8 +122,23 @@ class ListingService:
             }
         if canonical_mode == ApplyMode.EXTERNAL_LINK and not external_url:
             return {"ok": False, "error": "external_url required"}
+        if canonical_mode == ApplyMode.EXTERNAL_LINK:
+            parsed_url = urlsplit(external_url or "")
+            if parsed_url.scheme not in {"http", "https"} or not parsed_url.netloc:
+                return {
+                    "ok": False,
+                    "error": "external_url must be an http or https URL",
+                }
         if canonical_mode == ApplyMode.ON_PLATFORM_COLLECT:
             external_url = None
+        try:
+            parsed_deadline = date.fromisoformat(deadline)
+        except ValueError:
+            return {"ok": False, "error": "deadline must be YYYY-MM-DD"}
+        if parsed_deadline.isoformat() != deadline:
+            return {"ok": False, "error": "deadline must be YYYY-MM-DD"}
+        if parsed_deadline < datetime.now(timezone.utc).date():
+            return {"ok": False, "error": "deadline cannot be in the past"}
 
         listing = Listing(
             employer_id=employer_id,

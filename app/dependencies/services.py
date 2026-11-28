@@ -5,6 +5,7 @@ from sqlmodel import Session
 
 from app.database import get_session
 from app.repositories.application import ApplicationRepository
+from app.repositories.application_attachment import ApplicationAttachmentRepository
 from app.repositories.export_audit import ExportAuditRepository
 from app.repositories.listing import ListingRepository
 from app.repositories.notification import NotificationRepository
@@ -40,6 +41,7 @@ def get_application_service(
 ) -> ApplicationService:
     return ApplicationService(
         applications=ApplicationRepository(session),
+        attachments=ApplicationAttachmentRepository(session),
         listings=ListingRepository(session),
         users=UserRepository(session),
         notifications=NotificationRepository(session),

@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from enum import StrEnum
 from typing import Optional
 
@@ -40,6 +40,14 @@ class Listing(SQLModel, table=True):
             return
         if self.status != ListingStatus.PENDING:
             raise ValueError(f"cannot publish listing with status {self.status}")
+        try:
+            deadline = date.fromisoformat(self.deadline)
+        except ValueError as exc:
+            raise ValueError("listing deadline must be YYYY-MM-DD") from exc
+        if deadline.isoformat() != self.deadline:
+            raise ValueError("listing deadline must be YYYY-MM-DD")
+        if datetime.now(timezone.utc).date() > deadline:
+            raise ValueError("listing deadline has passed")
         self.status = ListingStatus.PUBLISHED
         self.published_at = datetime.now(timezone.utc)
 
@@ -57,8 +65,10 @@ class Listing(SQLModel, table=True):
         if self.status != ListingStatus.PUBLISHED:
             return False
         try:
-            deadline = datetime.strptime(self.deadline, "%Y-%m-%d").date()
+            deadline = date.fromisoformat(self.deadline)
         except ValueError:
+            return False
+        if deadline.isoformat() != self.deadline:
             return False
         current = (now or datetime.now(timezone.utc)).date()
         return current <= deadline

@@ -1,0 +1,60 @@
+{% extends "authenticated-base.html" %}
+{% block title %}Pending listings · HireBoard{% endblock %}
+
+{% block subpage_content %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">Administration</p>
+    <h1>Pending listings</h1>
+    <p>Review employer submissions before making them visible to graduates.</p>
+  </div>
+</div>
+
+{% if listings %}
+<div class="review-list">
+  {% for listing in listings %}
+  <article class="content-panel review-card">
+    <div class="page-heading-actions">
+      <div>
+        <p class="eyebrow">{{ listing.company }} · Submitted {{ listing.created_at.strftime("%Y-%m-%d") if listing.created_at else "" }}</p>
+        <h2>{{ listing.title }}</h2>
+      </div>
+      <span class="status-badge status-pending">Pending review</span>
+    </div>
+    <div class="review-meta">
+      <span>Apply mode: <strong>{{ listing.apply_mode|replace("-", " ")|title }}</strong></span>
+      <span>Deadline: <strong>{{ listing.deadline }}</strong></span>
+      {% if listing.apply_mode == "external-link" and listing.external_url %}
+      <a href="{{ listing.external_url }}" target="_blank" rel="noopener noreferrer">Preview application link</a>
+      {% endif %}
+    </div>
+    <h3>Description</h3>
+    <p class="description-body">{{ listing.description }}</p>
+    <div class="form-actions">
+      <form method="post" action="{{ url_for('publish_listing_action', listing_id=listing.id) }}" data-confirm="Publish this listing for eligible graduates?">
+        <button class="btn btn-primary" type="submit">Publish listing</button>
+      </form>
+      <form method="post" action="{{ url_for('deny_listing_action', listing_id=listing.id) }}" data-confirm="Reject this listing submission?">
+        <button class="btn btn-outline-danger" type="submit">Reject</button>
+      </form>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+  <h2>No listings need review</h2>
+  <p>New employer submissions will appear here.</p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block subpage_scripts %}
+<script>
+  document.querySelectorAll("form[data-confirm]").forEach((form) => {
+    form.addEventListener("submit", (event) => {
+      if (!window.confirm(form.dataset.confirm)) event.preventDefault();
+    });
+  });
+</script>
+{% endblock %}
