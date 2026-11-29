@@ -133,14 +133,13 @@ The suite asserts the **current code behaviour**, not assumptions. Differences f
 4. JSON login returns a public user object only — no token or cookie. Every other `/api` request trusts caller-supplied `actor_id`, so actors can be impersonated. The suite supplies `actor_id` explicitly because that is the real contract.
 5. `AC 7` implies publishing notifies subscribers. The code only creates subscriber notifications for `on-platform-collect` listings; publishing an `external-link` listing returns `notified: 0, count: 0`.
 6. `POST /admin/listings/{id}/notify` is a separate manual step and duplicates notifications for a listing that was already published. The suite asserts the duplicate rather than assuming idempotence.
-7. "Email" notifications are only `Notification` rows with `channel: "EMAIL"`. No SMTP email is sent by these endpoints.
-8. An admin can export applicants but cannot list them: `GET /listings/{id}/applicants` returns 403 `forbidden` for admin because `ListingOwnerPolicy.can_read` requires role `employer`.
-9. SSR `/admin` denies non-admins with 401, while the JSON API denies equivalent operations with 403 `admin only`. The suite asserts the API behaviour.
-10. No applications, history rows or notifications are seeded despite UI text that implies existing applicant data. The suite creates all of them.
-11. Admin export returns JSON (`{"ok":true,"format":"json","package":[...]}`), not a downloadable file. The package includes `cover_letter` and `resume_text`.
-12. The config-panel demo seeder (`app/routers/server_config.py`) uses `admin@example.com` / `adminpass` and creates `bob@example.com` / `bobpass` / `regular_user`. The normal `app/seed.py` seeder uses `admin-dev` and does not create `bob`. Use `python manage.py init` to get the credentials in this environment file.
-13. The seeded listing set is five, not three: it also includes `Data Analyst` and `Graduate Web Developer`. The suite uses seeded ids only for the pending/expired checks and creates all lifecycle listings itself.
-14. `FastStarter.postman_collection.json` asserts that `/health` equals exactly `{"ok":true}`. The current endpoint returns four keys (`ok`, `status`, `scenario`, `version`); the new collection asserts all four.
+7. An admin can export applicants but cannot list them: `GET /listings/{id}/applicants` returns 403 `forbidden` for admin because `ListingOwnerPolicy.can_read` requires role `employer`.
+8. SSR `/admin` denies non-admins with 401, while the JSON API denies equivalent operations with 403 `admin only`. The suite asserts the API behaviour.
+9. No applications, history rows or notifications are seeded despite UI text that implies existing applicant data. The suite creates all of them.
+10. Admin export returns JSON (`{"ok":true,"format":"json","package":[...]}`), not a downloadable file. The package includes `cover_letter` and `resume_text`.
+11. The config-panel demo seeder (`app/routers/server_config.py`) uses `admin@example.com` / `adminpass` and creates `bob@example.com` / `bobpass` / `regular_user`. The normal `app/seed.py` seeder uses `admin-dev` and does not create `bob`. Use `python manage.py init` to get the credentials in this environment file.
+12. The seeded listing set is five, not three: it also includes `Data Analyst` and `Graduate Web Developer`. The suite uses seeded ids only for the pending/expired checks and creates all lifecycle listings itself.
+13. `FastStarter.postman_collection.json` asserts that `/health` equals exactly `{"ok":true}`. The current endpoint returns four keys (`ok`, `status`, `scenario`, `version`); the new collection asserts all four.
 
 ## Verification status
 
