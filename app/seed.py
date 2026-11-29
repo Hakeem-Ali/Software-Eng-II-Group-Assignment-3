@@ -5,6 +5,8 @@ from __future__ import annotations
 from sqlmodel import Session, select
 
 from app.database import drop_all, ensure_db_and_tables, engine
+from app.models.application import Application, ApplicationStatus
+from app.models.application_attachment import ApplicationAttachment
 from app.models.listing import Listing
 from app.models.subscription import Subscription
 from app.models.user import User
@@ -154,3 +156,77 @@ def seed(*, reset: bool = False) -> None:
         if subscription is None:
             session.add(Subscription(graduate_id=grad.id))
             session.commit()
+
+        nathan = session.exec(
+            select(User).where(User.email == "nathan.gomez@my.uwi.edu")
+        ).one()
+        web_listing = session.exec(
+            select(Listing).where(
+                Listing.title == "Graduate Web Developer",
+                Listing.company == "Northstar Digital",
+            )
+        ).one()
+
+        seeded_applications = (
+            (
+                grad,
+                "cover-letter-grad-dcit.pdf",
+                b"%PDF-1.7\nSeeded cover letter for grad.dcit\n",
+                "resume-grad-dcit.pdf",
+                b"%PDF-1.7\nSeeded resume for grad.dcit\n",
+            ),
+            (
+                nathan,
+                "cover-letter-nathan-gomez.pdf",
+                b"%PDF-1.7\nSeeded cover letter for Nathan Gomez\n",
+                "resume-nathan-gomez.pdf",
+                b"%PDF-1.7\nSeeded resume for Nathan Gomez\n",
+            ),
+        )
+        for (
+            applicant,
+            cover_filename,
+            cover_data,
+            resume_filename,
+            resume_data,
+        ) in seeded_applications:
+            existing_application = session.exec(
+                select(Application).where(
+                    Application.graduate_id == applicant.id,
+                    Application.listing_id == web_listing.id,
+                )
+            ).first()
+            if existing_application is not None:
+                continue
+
+            application = Application(
+                listing_id=web_listing.id,
+                graduate_id=applicant.id,
+                cover_letter=cover_filename,
+                resume_text=resume_filename,
+                status=ApplicationStatus.SUBMITTED,
+            )
+            session.add(application)
+            session.flush()
+
+            session.add_all(
+                [
+                    ApplicationAttachment(
+                        application_id=application.id,
+                        attachment_type="cover_letter",
+                        filename=cover_filename,
+                        content_type="application/pdf",
+                        size_bytes=len(cover_data),
+                        data=cover_data,
+                    ),
+                    ApplicationAttachment(
+                        application_id=application.id,
+                        attachment_type="resume",
+                        filename=resume_filename,
+                        content_type="application/pdf",
+                        size_bytes=len(resume_data),
+                        data=resume_data,
+                    ),
+                ]
+            )
+        session.commit()

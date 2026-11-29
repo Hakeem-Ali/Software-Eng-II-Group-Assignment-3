@@ -11,6 +11,7 @@ from sqlmodel import Session, select
 from app.database import engine
 from app.main import app
 from app.models.application_attachment import ApplicationAttachment
+from app.models.listing import Listing
 from app.seed import seed
 
 ADMIN = ("admin", "admin-dev")
@@ -91,13 +92,22 @@ def test_graduate_can_submit_and_view_application():
     assert "Junior Software Engineer" in applications.text
     assert "Submitted" in applications.text
 
-    details = client.get("/applications/1")
+    my_applications = client.get(
+        "/api/graduates/applications", params={"actor_id": 2}
+    ).json()["applications"]
+    application_id = next(
+        item["id"]
+        for item in my_applications
+        if item["listing_id"] == 1
+    )
+
+    details = client.get(f"/applications/{application_id}")
     assert details.status_code == 200
     assert "Download cover letter.pdf" in details.text
     assert "Download resume.pdf" in details.text
 
     cover_letter = client.get(
-        "/applications/1/attachments/cover_letter"
+        f"/applications/{application_id}/attachments/cover_letter"
     )
     assert cover_letter.status_code == 200
     assert cover_letter.content == b"%PDF-1.7\nI am interested."
@@ -107,7 +117,7 @@ def test_graduate_can_submit_and_view_application():
     with Session(engine) as session:
         attachments = session.exec(
             select(ApplicationAttachment).where(
-                ApplicationAttachment.application_id == 1
+                ApplicationAttachment.application_id == application_id
             )
         ).all()
     assert {attachment.attachment_type for attachment in attachments} == {
@@ -170,7 +180,7 @@ def test_application_requires_two_valid_supported_files():
     applications = client.get(
         "/api/graduates/applications", params={"actor_id": 2}
     ).json()["applications"]
-    assert applications == []
+    assert all(application["listing_id"] != 1 for application in applications)
 
 
 def test_external_link_detail_does_not_render_application_form():
@@ -274,12 +284,20 @@ def test_only_listing_owner_can_review_applicants():
     assert "grad.dcit@example.com" in applicants.text
     assert "Download cover letter.pdf" in applicants.text
     assert "Mark as reviewed" in applicants.text
-    attachment = owner.get("/applications/1/attachments/resume")
+    listing_applications = owner.get(
+        "/api/listings/1/applicants", params={"actor_id": 4}
+    ).json()["applicants"]
+    application_id = next(
+        item["id"]
+        for item in listing_applications
+        if item["graduate_id"] == 2
+    )
+    attachment = owner.get(f"/applications/{application_id}/attachments/resume")
     assert attachment.status_code == 200
     assert attachment.content == b"%PDF-1.7\nResume"
 
     transition = owner.post(
-        "/employer/applications/1/transition",
+        f"/employer/applications/{application_id}/transition",
         data={"listing_id": 1, "action": "mark_reviewed"},
         follow_redirects=False,
     )
@@ -292,7 +310,10 @@ def test_only_listing_owner_can_review_applicants():
     other_graduate = new_client()
     login(other_graduate, ("grad.other", "grad-dev"))
     assert (
-        other_graduate.get("/applications/1/attachments/resume").status_code == 403
+        other_graduate.get(
+            f"/applications/{application_id}/attachments/resume"
+        ).status_code
+        == 403
     )
 
 
@@ -355,6 +376,34 @@ def test_admin_can_review_pending_and_download_audited_export():
     with ZipFile(BytesIO(api_package.content)) as archive:
         manifest = json.loads(archive.read("manifest.json"))
     assert len(manifest["applicants"]) == 1
+
+
+def test_seeded_applicants_can_be_downloaded_as_export_package():
+    with Session(engine) as session:
+        listing = session.exec(
+            select(Listing).where(
+                Listing.title == "Graduate Web Developer",
+                Listing.company == "Northstar Digital",
+            )
+        ).one()
+
+    admin = new_client()
+    login(admin, ADMIN)
+    package = admin.post(f"/admin/listings/{listing.id}/export")
+
+    assert package.status_code == 200
+    assert package.headers["content-type"] == "application/zip"
+    with ZipFile(BytesIO(package.content)) as archive:
+        manifest = json.loads(archive.read("manifest.json"))
+
+    assert len(manifest["applicants"]) == 2
+    assert {
+        applicant["applicant"]["email"]
+        for applicant in manifest["applicants"]
+    } == {
+        "grad.dcit@example.com",
+        "nathan.gomez@my.uwi.edu",
+    }
 
 
 def test_notification_subscription_controls_follow_graduate_eligibility():

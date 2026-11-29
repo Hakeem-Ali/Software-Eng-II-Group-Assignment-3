@@ -3,6 +3,8 @@ from sqlalchemy.pool import StaticPool
 
 import app.models  # noqa: F401
 import app.seed as seed_module
+from app.models.application import Application
+from app.models.application_attachment import ApplicationAttachment
 from app.models.listing import Listing
 from app.models.subscription import Subscription
 from app.models.user import User
@@ -74,3 +76,14 @@ def test_seed_fills_partial_database_without_duplicate_data(monkeypatch):
             "Graduate Web Developer",
         }
         assert len(session.exec(select(Subscription)).all()) == 1
+        applications = session.exec(select(Application)).all()
+        assert len(applications) == 2
+        assert {application.listing_id for application in applications} == {
+            next(
+                listing.id
+                for listing in listings
+                if listing.title == "Graduate Web Developer"
+            )
+        }
+        attachments = session.exec(select(ApplicationAttachment)).all()
+        assert len(attachments) == 4
