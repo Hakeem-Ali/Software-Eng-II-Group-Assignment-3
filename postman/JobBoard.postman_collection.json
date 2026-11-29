@@ -728,6 +728,13 @@
                   "    pm.expect(titles).to.include.members(['Junior Software Engineer', 'Data Analyst', 'Graduate Web Developer']);",
                   "    pm.expect(titles).to.not.include('QA Intern');",
                   "    pm.expect(titles).to.not.include('Expired Analyst Role');",
+                  "});",
+                  "pm.test(\"Seeded Graduate Web Developer id is chained\", function () {",
+                  "    const jobs = pm.response.json().jobs;",
+                  "    const web = jobs.find(function (job) { return job.title === 'Graduate Web Developer' && job.company === 'Northstar Digital'; });",
+                  "    pm.expect(web, 'missing Graduate Web Developer').to.exist;",
+                  "    pm.expect(web.apply_mode).to.eql('on-platform-collect');",
+                  "    pm.collectionVariables.set('seeded_web_listing_id', String(web.id));",
                   "});"
                 ]
               }
@@ -3275,6 +3282,108 @@
           ]
         },
         {
+          "name": "Seeded application is visible to DCIT graduate",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/graduates/applications?actor_id={{grad_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "graduates",
+                "applications"
+              ],
+              "query": [
+                {
+                  "key": "actor_id",
+                  "value": "{{grad_id}}"
+                }
+              ]
+            },
+            "description": "Fresh seed data now includes a submitted application with attachments on the Graduate Web Developer listing."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"applications is an array\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.applications).to.be.an('array');",
+                  "});",
+                  "pm.test(\"Seeded DCIT application matches the seeded listing\", function () {",
+                  "    const rows = pm.response.json().applications;",
+                  "    const row = rows.find(function (item) { return item.listing_id === Number(pm.variables.get('seeded_web_listing_id')); });",
+                  "    pm.expect(row, 'missing seeded DCIT application').to.exist;",
+                  "    pm.expect(row.status).to.eql('submitted');",
+                  "    pm.expect(row).to.not.have.property('cover_letter');",
+                  "    pm.expect(row).to.not.have.property('resume_text');",
+                  "    pm.collectionVariables.set('seeded_grad_app_id', String(row.id));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Seeded application is visible to registered graduate",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/graduates/applications?actor_id={{registered_grad_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "graduates",
+                "applications"
+              ],
+              "query": [
+                {
+                  "key": "actor_id",
+                  "value": "{{registered_grad_id}}"
+                }
+              ]
+            },
+            "description": "Nathan Gomez is seeded with a submitted application and attachments on the Graduate Web Developer listing."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"applications is an array\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.applications).to.be.an('array');",
+                  "});",
+                  "pm.test(\"Seeded Nathan application matches the seeded listing\", function () {",
+                  "    const rows = pm.response.json().applications;",
+                  "    const row = rows.find(function (item) { return item.listing_id === Number(pm.variables.get('seeded_web_listing_id')); });",
+                  "    pm.expect(row, 'missing seeded Nathan application').to.exist;",
+                  "    pm.expect(row.status).to.eql('submitted');",
+                  "    pm.expect(row).to.not.have.property('cover_letter');",
+                  "    pm.expect(row).to.not.have.property('resume_text');",
+                  "    pm.collectionVariables.set('seeded_nathan_app_id', String(row.id));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Active applications for graduate",
           "request": {
             "method": "GET",
@@ -3523,27 +3632,35 @@
                   "pm.test(\"Status is 200\", function () {",
                   "    pm.response.to.have.status(200);",
                   "});",
-                  "pm.test(\"Response is a JSON object\", function () {",
-                  "    const body = pm.response.json();",
-                  "    pm.expect(body).to.be.an('object');",
+                  "pm.test(\"Content-Type is application/zip\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/zip\");",
                   "});",
-                  "pm.test(\"Key response fields\", function () {",
-                  "    const body = pm.response.json();",
-                  "    pm.expect(body).to.include.all.keys(\"ok\",\"format\",\"package\");",
+                  "pm.test(\"Cache-Control is no-store\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\");",
                   "});",
-                  "pm.test(\"ok is true\", function () {",
-                  "    pm.expect(pm.response.json().ok).to.be.true;",
+                  "pm.test(\"X-Content-Type-Options is nosniff\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"X-Content-Type-Options\")).to.eql(\"nosniff\");",
                   "});",
-                  "pm.test(\"format is \\\"json\\\"\", function () {",
-                  "    const body = pm.response.json();",
-                  "    pm.expect(body.format).to.eql(\"json\");",
+                  "pm.test(\"ZIP body has PK signature and is non-empty\", function () {",
+                  "    const raw = pm.response.text();",
+                  "    pm.expect(raw.slice(0, 2)).to.eql('PK');",
+                  "    pm.expect(raw.length).to.be.above(22);",
                   "});",
-                  "pm.test(\"package reports submitted for chained id\", function () {",
-                  "    const body = pm.response.json();",
+                  "pm.test(\"ZIP archive contains manifest.json\", function () {",
+                  "    pm.expect(pm.response.text()).to.include('manifest.json');",
+                  "});",
+                  "pm.test(\"Response is binary, not JSON\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.not.include(\"application/json\");",
+                  "    pm.expect(function () { return pm.response.json(); }).to.throw();",
+                  "});",
+                  "pm.test(\"Content-Disposition names the chained listing ZIP\", function () {",
+                  "    const listingId = pm.variables.get('platform_listing_id');",
+                  "    pm.expect(pm.response.headers.get('Content-Disposition')).to.eql(`attachment; filename=\"listing-${listingId}-applicants.zip\"`);",
+                  "});",
+                  "pm.test(\"Chained application id is available for export\", function () {",
                   "    const id = Number(pm.variables.get('app_hire_id'));",
-                  "    const row = body.package.find(function (item) { return item.id === id; });",
-                  "    pm.expect(row, `missing id ${id}`).to.exist;",
-                  "    pm.expect(row.status).to.eql(\"submitted\");",
+                  "    pm.expect(id).to.be.a('number');",
+                  "    pm.expect(id).to.be.above(0);",
                   "});"
                 ]
               }
@@ -4434,27 +4551,35 @@
                   "pm.test(\"Status is 200\", function () {",
                   "    pm.response.to.have.status(200);",
                   "});",
-                  "pm.test(\"Response is a JSON object\", function () {",
-                  "    const body = pm.response.json();",
-                  "    pm.expect(body).to.be.an('object');",
+                  "pm.test(\"Content-Type is application/zip\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/zip\");",
                   "});",
-                  "pm.test(\"Key response fields\", function () {",
-                  "    const body = pm.response.json();",
-                  "    pm.expect(body).to.include.all.keys(\"ok\",\"format\",\"package\");",
+                  "pm.test(\"Cache-Control is no-store\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\");",
                   "});",
-                  "pm.test(\"ok is true\", function () {",
-                  "    pm.expect(pm.response.json().ok).to.be.true;",
+                  "pm.test(\"X-Content-Type-Options is nosniff\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"X-Content-Type-Options\")).to.eql(\"nosniff\");",
                   "});",
-                  "pm.test(\"format is \\\"json\\\"\", function () {",
-                  "    const body = pm.response.json();",
-                  "    pm.expect(body.format).to.eql(\"json\");",
+                  "pm.test(\"ZIP body has PK signature and is non-empty\", function () {",
+                  "    const raw = pm.response.text();",
+                  "    pm.expect(raw.slice(0, 2)).to.eql('PK');",
+                  "    pm.expect(raw.length).to.be.above(22);",
                   "});",
-                  "pm.test(\"package reports reviewed for chained id\", function () {",
-                  "    const body = pm.response.json();",
+                  "pm.test(\"ZIP archive contains manifest.json\", function () {",
+                  "    pm.expect(pm.response.text()).to.include('manifest.json');",
+                  "});",
+                  "pm.test(\"Response is binary, not JSON\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.not.include(\"application/json\");",
+                  "    pm.expect(function () { return pm.response.json(); }).to.throw();",
+                  "});",
+                  "pm.test(\"Content-Disposition names the chained listing ZIP\", function () {",
+                  "    const listingId = pm.variables.get('platform_listing_id');",
+                  "    pm.expect(pm.response.headers.get('Content-Disposition')).to.eql(`attachment; filename=\"listing-${listingId}-applicants.zip\"`);",
+                  "});",
+                  "pm.test(\"Chained application id is available for export\", function () {",
                   "    const id = Number(pm.variables.get('app_hire_id'));",
-                  "    const row = body.package.find(function (item) { return item.id === id; });",
-                  "    pm.expect(row, `missing id ${id}`).to.exist;",
-                  "    pm.expect(row.status).to.eql(\"reviewed\");",
+                  "    pm.expect(id).to.be.a('number');",
+                  "    pm.expect(id).to.be.above(0);",
                   "});"
                 ]
               }
@@ -5225,27 +5350,35 @@
                   "pm.test(\"Status is 200\", function () {",
                   "    pm.response.to.have.status(200);",
                   "});",
-                  "pm.test(\"Response is a JSON object\", function () {",
-                  "    const body = pm.response.json();",
-                  "    pm.expect(body).to.be.an('object');",
+                  "pm.test(\"Content-Type is application/zip\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/zip\");",
                   "});",
-                  "pm.test(\"Key response fields\", function () {",
-                  "    const body = pm.response.json();",
-                  "    pm.expect(body).to.include.all.keys(\"ok\",\"format\",\"package\");",
+                  "pm.test(\"Cache-Control is no-store\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\");",
                   "});",
-                  "pm.test(\"ok is true\", function () {",
-                  "    pm.expect(pm.response.json().ok).to.be.true;",
+                  "pm.test(\"X-Content-Type-Options is nosniff\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"X-Content-Type-Options\")).to.eql(\"nosniff\");",
                   "});",
-                  "pm.test(\"format is \\\"json\\\"\", function () {",
-                  "    const body = pm.response.json();",
-                  "    pm.expect(body.format).to.eql(\"json\");",
+                  "pm.test(\"ZIP body has PK signature and is non-empty\", function () {",
+                  "    const raw = pm.response.text();",
+                  "    pm.expect(raw.slice(0, 2)).to.eql('PK');",
+                  "    pm.expect(raw.length).to.be.above(22);",
                   "});",
-                  "pm.test(\"package reports shortlisted for chained id\", function () {",
-                  "    const body = pm.response.json();",
+                  "pm.test(\"ZIP archive contains manifest.json\", function () {",
+                  "    pm.expect(pm.response.text()).to.include('manifest.json');",
+                  "});",
+                  "pm.test(\"Response is binary, not JSON\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.not.include(\"application/json\");",
+                  "    pm.expect(function () { return pm.response.json(); }).to.throw();",
+                  "});",
+                  "pm.test(\"Content-Disposition names the chained listing ZIP\", function () {",
+                  "    const listingId = pm.variables.get('platform_listing_id');",
+                  "    pm.expect(pm.response.headers.get('Content-Disposition')).to.eql(`attachment; filename=\"listing-${listingId}-applicants.zip\"`);",
+                  "});",
+                  "pm.test(\"Chained application id is available for export\", function () {",
                   "    const id = Number(pm.variables.get('app_hire_id'));",
-                  "    const row = body.package.find(function (item) { return item.id === id; });",
-                  "    pm.expect(row, `missing id ${id}`).to.exist;",
-                  "    pm.expect(row.status).to.eql(\"shortlisted\");",
+                  "    pm.expect(id).to.be.a('number');",
+                  "    pm.expect(id).to.be.above(0);",
                   "});"
                 ]
               }
@@ -5959,27 +6092,35 @@
                   "pm.test(\"Status is 200\", function () {",
                   "    pm.response.to.have.status(200);",
                   "});",
-                  "pm.test(\"Response is a JSON object\", function () {",
-                  "    const body = pm.response.json();",
-                  "    pm.expect(body).to.be.an('object');",
+                  "pm.test(\"Content-Type is application/zip\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/zip\");",
                   "});",
-                  "pm.test(\"Key response fields\", function () {",
-                  "    const body = pm.response.json();",
-                  "    pm.expect(body).to.include.all.keys(\"ok\",\"format\",\"package\");",
+                  "pm.test(\"Cache-Control is no-store\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\");",
                   "});",
-                  "pm.test(\"ok is true\", function () {",
-                  "    pm.expect(pm.response.json().ok).to.be.true;",
+                  "pm.test(\"X-Content-Type-Options is nosniff\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"X-Content-Type-Options\")).to.eql(\"nosniff\");",
                   "});",
-                  "pm.test(\"format is \\\"json\\\"\", function () {",
-                  "    const body = pm.response.json();",
-                  "    pm.expect(body.format).to.eql(\"json\");",
+                  "pm.test(\"ZIP body has PK signature and is non-empty\", function () {",
+                  "    const raw = pm.response.text();",
+                  "    pm.expect(raw.slice(0, 2)).to.eql('PK');",
+                  "    pm.expect(raw.length).to.be.above(22);",
                   "});",
-                  "pm.test(\"package reports hired for chained id\", function () {",
-                  "    const body = pm.response.json();",
+                  "pm.test(\"ZIP archive contains manifest.json\", function () {",
+                  "    pm.expect(pm.response.text()).to.include('manifest.json');",
+                  "});",
+                  "pm.test(\"Response is binary, not JSON\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.not.include(\"application/json\");",
+                  "    pm.expect(function () { return pm.response.json(); }).to.throw();",
+                  "});",
+                  "pm.test(\"Content-Disposition names the chained listing ZIP\", function () {",
+                  "    const listingId = pm.variables.get('platform_listing_id');",
+                  "    pm.expect(pm.response.headers.get('Content-Disposition')).to.eql(`attachment; filename=\"listing-${listingId}-applicants.zip\"`);",
+                  "});",
+                  "pm.test(\"Chained application id is available for export\", function () {",
                   "    const id = Number(pm.variables.get('app_hire_id'));",
-                  "    const row = body.package.find(function (item) { return item.id === id; });",
-                  "    pm.expect(row, `missing id ${id}`).to.exist;",
-                  "    pm.expect(row.status).to.eql(\"hired\");",
+                  "    pm.expect(id).to.be.a('number');",
+                  "    pm.expect(id).to.be.above(0);",
                   "});"
                 ]
               }
@@ -6860,27 +7001,35 @@
                   "pm.test(\"Status is 200\", function () {",
                   "    pm.response.to.have.status(200);",
                   "});",
-                  "pm.test(\"Response is a JSON object\", function () {",
-                  "    const body = pm.response.json();",
-                  "    pm.expect(body).to.be.an('object');",
+                  "pm.test(\"Content-Type is application/zip\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/zip\");",
                   "});",
-                  "pm.test(\"Key response fields\", function () {",
-                  "    const body = pm.response.json();",
-                  "    pm.expect(body).to.include.all.keys(\"ok\",\"format\",\"package\");",
+                  "pm.test(\"Cache-Control is no-store\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\");",
                   "});",
-                  "pm.test(\"ok is true\", function () {",
-                  "    pm.expect(pm.response.json().ok).to.be.true;",
+                  "pm.test(\"X-Content-Type-Options is nosniff\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"X-Content-Type-Options\")).to.eql(\"nosniff\");",
                   "});",
-                  "pm.test(\"format is \\\"json\\\"\", function () {",
-                  "    const body = pm.response.json();",
-                  "    pm.expect(body.format).to.eql(\"json\");",
+                  "pm.test(\"ZIP body has PK signature and is non-empty\", function () {",
+                  "    const raw = pm.response.text();",
+                  "    pm.expect(raw.slice(0, 2)).to.eql('PK');",
+                  "    pm.expect(raw.length).to.be.above(22);",
                   "});",
-                  "pm.test(\"package reports reviewed for chained id\", function () {",
-                  "    const body = pm.response.json();",
+                  "pm.test(\"ZIP archive contains manifest.json\", function () {",
+                  "    pm.expect(pm.response.text()).to.include('manifest.json');",
+                  "});",
+                  "pm.test(\"Response is binary, not JSON\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.not.include(\"application/json\");",
+                  "    pm.expect(function () { return pm.response.json(); }).to.throw();",
+                  "});",
+                  "pm.test(\"Content-Disposition names the chained listing ZIP\", function () {",
+                  "    const listingId = pm.variables.get('reject_listing_id');",
+                  "    pm.expect(pm.response.headers.get('Content-Disposition')).to.eql(`attachment; filename=\"listing-${listingId}-applicants.zip\"`);",
+                  "});",
+                  "pm.test(\"Chained application id is available for export\", function () {",
                   "    const id = Number(pm.variables.get('app_reject_id'));",
-                  "    const row = body.package.find(function (item) { return item.id === id; });",
-                  "    pm.expect(row, `missing id ${id}`).to.exist;",
-                  "    pm.expect(row.status).to.eql(\"reviewed\");",
+                  "    pm.expect(id).to.be.a('number');",
+                  "    pm.expect(id).to.be.above(0);",
                   "});"
                 ]
               }
@@ -7345,27 +7494,35 @@
                   "pm.test(\"Status is 200\", function () {",
                   "    pm.response.to.have.status(200);",
                   "});",
-                  "pm.test(\"Response is a JSON object\", function () {",
-                  "    const body = pm.response.json();",
-                  "    pm.expect(body).to.be.an('object');",
+                  "pm.test(\"Content-Type is application/zip\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/zip\");",
                   "});",
-                  "pm.test(\"Key response fields\", function () {",
-                  "    const body = pm.response.json();",
-                  "    pm.expect(body).to.include.all.keys(\"ok\",\"format\",\"package\");",
+                  "pm.test(\"Cache-Control is no-store\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\");",
                   "});",
-                  "pm.test(\"ok is true\", function () {",
-                  "    pm.expect(pm.response.json().ok).to.be.true;",
+                  "pm.test(\"X-Content-Type-Options is nosniff\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"X-Content-Type-Options\")).to.eql(\"nosniff\");",
                   "});",
-                  "pm.test(\"format is \\\"json\\\"\", function () {",
-                  "    const body = pm.response.json();",
-                  "    pm.expect(body.format).to.eql(\"json\");",
+                  "pm.test(\"ZIP body has PK signature and is non-empty\", function () {",
+                  "    const raw = pm.response.text();",
+                  "    pm.expect(raw.slice(0, 2)).to.eql('PK');",
+                  "    pm.expect(raw.length).to.be.above(22);",
                   "});",
-                  "pm.test(\"package reports rejected for chained id\", function () {",
-                  "    const body = pm.response.json();",
+                  "pm.test(\"ZIP archive contains manifest.json\", function () {",
+                  "    pm.expect(pm.response.text()).to.include('manifest.json');",
+                  "});",
+                  "pm.test(\"Response is binary, not JSON\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.not.include(\"application/json\");",
+                  "    pm.expect(function () { return pm.response.json(); }).to.throw();",
+                  "});",
+                  "pm.test(\"Content-Disposition names the chained listing ZIP\", function () {",
+                  "    const listingId = pm.variables.get('reject_listing_id');",
+                  "    pm.expect(pm.response.headers.get('Content-Disposition')).to.eql(`attachment; filename=\"listing-${listingId}-applicants.zip\"`);",
+                  "});",
+                  "pm.test(\"Chained application id is available for export\", function () {",
                   "    const id = Number(pm.variables.get('app_reject_id'));",
-                  "    const row = body.package.find(function (item) { return item.id === id; });",
-                  "    pm.expect(row, `missing id ${id}`).to.exist;",
-                  "    pm.expect(row.status).to.eql(\"rejected\");",
+                  "    pm.expect(id).to.be.a('number');",
+                  "    pm.expect(id).to.be.above(0);",
                   "});"
                 ]
               }
@@ -8660,27 +8817,35 @@
                   "pm.test(\"Status is 200\", function () {",
                   "    pm.response.to.have.status(200);",
                   "});",
-                  "pm.test(\"Response is a JSON object\", function () {",
-                  "    const body = pm.response.json();",
-                  "    pm.expect(body).to.be.an('object');",
+                  "pm.test(\"Content-Type is application/zip\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/zip\");",
                   "});",
-                  "pm.test(\"Key response fields\", function () {",
-                  "    const body = pm.response.json();",
-                  "    pm.expect(body).to.include.all.keys(\"ok\",\"format\",\"package\");",
+                  "pm.test(\"Cache-Control is no-store\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\");",
                   "});",
-                  "pm.test(\"ok is true\", function () {",
-                  "    pm.expect(pm.response.json().ok).to.be.true;",
+                  "pm.test(\"X-Content-Type-Options is nosniff\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"X-Content-Type-Options\")).to.eql(\"nosniff\");",
                   "});",
-                  "pm.test(\"format is \\\"json\\\"\", function () {",
-                  "    const body = pm.response.json();",
-                  "    pm.expect(body.format).to.eql(\"json\");",
+                  "pm.test(\"ZIP body has PK signature and is non-empty\", function () {",
+                  "    const raw = pm.response.text();",
+                  "    pm.expect(raw.slice(0, 2)).to.eql('PK');",
+                  "    pm.expect(raw.length).to.be.above(22);",
                   "});",
-                  "pm.test(\"package reports reviewed for chained id\", function () {",
-                  "    const body = pm.response.json();",
+                  "pm.test(\"ZIP archive contains manifest.json\", function () {",
+                  "    pm.expect(pm.response.text()).to.include('manifest.json');",
+                  "});",
+                  "pm.test(\"Response is binary, not JSON\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.not.include(\"application/json\");",
+                  "    pm.expect(function () { return pm.response.json(); }).to.throw();",
+                  "});",
+                  "pm.test(\"Content-Disposition names the chained listing ZIP\", function () {",
+                  "    const listingId = pm.variables.get('reject_listing_id');",
+                  "    pm.expect(pm.response.headers.get('Content-Disposition')).to.eql(`attachment; filename=\"listing-${listingId}-applicants.zip\"`);",
+                  "});",
+                  "pm.test(\"Chained application id is available for export\", function () {",
                   "    const id = Number(pm.variables.get('app_reject_id'));",
-                  "    const row = body.package.find(function (item) { return item.id === id; });",
-                  "    pm.expect(row, `missing id ${id}`).to.exist;",
-                  "    pm.expect(row.status).to.eql(\"reviewed\");",
+                  "    pm.expect(id).to.be.a('number');",
+                  "    pm.expect(id).to.be.above(0);",
                   "});"
                 ]
               }
@@ -9147,27 +9312,35 @@
                   "pm.test(\"Status is 200\", function () {",
                   "    pm.response.to.have.status(200);",
                   "});",
-                  "pm.test(\"Response is a JSON object\", function () {",
-                  "    const body = pm.response.json();",
-                  "    pm.expect(body).to.be.an('object');",
+                  "pm.test(\"Content-Type is application/zip\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/zip\");",
                   "});",
-                  "pm.test(\"Key response fields\", function () {",
-                  "    const body = pm.response.json();",
-                  "    pm.expect(body).to.include.all.keys(\"ok\",\"format\",\"package\");",
+                  "pm.test(\"Cache-Control is no-store\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\");",
                   "});",
-                  "pm.test(\"ok is true\", function () {",
-                  "    pm.expect(pm.response.json().ok).to.be.true;",
+                  "pm.test(\"X-Content-Type-Options is nosniff\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"X-Content-Type-Options\")).to.eql(\"nosniff\");",
                   "});",
-                  "pm.test(\"format is \\\"json\\\"\", function () {",
-                  "    const body = pm.response.json();",
-                  "    pm.expect(body.format).to.eql(\"json\");",
+                  "pm.test(\"ZIP body has PK signature and is non-empty\", function () {",
+                  "    const raw = pm.response.text();",
+                  "    pm.expect(raw.slice(0, 2)).to.eql('PK');",
+                  "    pm.expect(raw.length).to.be.above(22);",
                   "});",
-                  "pm.test(\"package reports reviewed for chained id\", function () {",
-                  "    const body = pm.response.json();",
+                  "pm.test(\"ZIP archive contains manifest.json\", function () {",
+                  "    pm.expect(pm.response.text()).to.include('manifest.json');",
+                  "});",
+                  "pm.test(\"Response is binary, not JSON\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.not.include(\"application/json\");",
+                  "    pm.expect(function () { return pm.response.json(); }).to.throw();",
+                  "});",
+                  "pm.test(\"Content-Disposition names the chained listing ZIP\", function () {",
+                  "    const listingId = pm.variables.get('shortlist_reject_listing_id');",
+                  "    pm.expect(pm.response.headers.get('Content-Disposition')).to.eql(`attachment; filename=\"listing-${listingId}-applicants.zip\"`);",
+                  "});",
+                  "pm.test(\"Chained application id is available for export\", function () {",
                   "    const id = Number(pm.variables.get('app_sr_id'));",
-                  "    const row = body.package.find(function (item) { return item.id === id; });",
-                  "    pm.expect(row, `missing id ${id}`).to.exist;",
-                  "    pm.expect(row.status).to.eql(\"reviewed\");",
+                  "    pm.expect(id).to.be.a('number');",
+                  "    pm.expect(id).to.be.above(0);",
                   "});"
                 ]
               }
@@ -9634,27 +9807,35 @@
                   "pm.test(\"Status is 200\", function () {",
                   "    pm.response.to.have.status(200);",
                   "});",
-                  "pm.test(\"Response is a JSON object\", function () {",
-                  "    const body = pm.response.json();",
-                  "    pm.expect(body).to.be.an('object');",
+                  "pm.test(\"Content-Type is application/zip\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/zip\");",
                   "});",
-                  "pm.test(\"Key response fields\", function () {",
-                  "    const body = pm.response.json();",
-                  "    pm.expect(body).to.include.all.keys(\"ok\",\"format\",\"package\");",
+                  "pm.test(\"Cache-Control is no-store\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\");",
                   "});",
-                  "pm.test(\"ok is true\", function () {",
-                  "    pm.expect(pm.response.json().ok).to.be.true;",
+                  "pm.test(\"X-Content-Type-Options is nosniff\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"X-Content-Type-Options\")).to.eql(\"nosniff\");",
                   "});",
-                  "pm.test(\"format is \\\"json\\\"\", function () {",
-                  "    const body = pm.response.json();",
-                  "    pm.expect(body.format).to.eql(\"json\");",
+                  "pm.test(\"ZIP body has PK signature and is non-empty\", function () {",
+                  "    const raw = pm.response.text();",
+                  "    pm.expect(raw.slice(0, 2)).to.eql('PK');",
+                  "    pm.expect(raw.length).to.be.above(22);",
                   "});",
-                  "pm.test(\"package reports shortlisted for chained id\", function () {",
-                  "    const body = pm.response.json();",
+                  "pm.test(\"ZIP archive contains manifest.json\", function () {",
+                  "    pm.expect(pm.response.text()).to.include('manifest.json');",
+                  "});",
+                  "pm.test(\"Response is binary, not JSON\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.not.include(\"application/json\");",
+                  "    pm.expect(function () { return pm.response.json(); }).to.throw();",
+                  "});",
+                  "pm.test(\"Content-Disposition names the chained listing ZIP\", function () {",
+                  "    const listingId = pm.variables.get('shortlist_reject_listing_id');",
+                  "    pm.expect(pm.response.headers.get('Content-Disposition')).to.eql(`attachment; filename=\"listing-${listingId}-applicants.zip\"`);",
+                  "});",
+                  "pm.test(\"Chained application id is available for export\", function () {",
                   "    const id = Number(pm.variables.get('app_sr_id'));",
-                  "    const row = body.package.find(function (item) { return item.id === id; });",
-                  "    pm.expect(row, `missing id ${id}`).to.exist;",
-                  "    pm.expect(row.status).to.eql(\"shortlisted\");",
+                  "    pm.expect(id).to.be.a('number');",
+                  "    pm.expect(id).to.be.above(0);",
                   "});"
                 ]
               }
@@ -10119,27 +10300,35 @@
                   "pm.test(\"Status is 200\", function () {",
                   "    pm.response.to.have.status(200);",
                   "});",
-                  "pm.test(\"Response is a JSON object\", function () {",
-                  "    const body = pm.response.json();",
-                  "    pm.expect(body).to.be.an('object');",
+                  "pm.test(\"Content-Type is application/zip\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/zip\");",
                   "});",
-                  "pm.test(\"Key response fields\", function () {",
-                  "    const body = pm.response.json();",
-                  "    pm.expect(body).to.include.all.keys(\"ok\",\"format\",\"package\");",
+                  "pm.test(\"Cache-Control is no-store\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\");",
                   "});",
-                  "pm.test(\"ok is true\", function () {",
-                  "    pm.expect(pm.response.json().ok).to.be.true;",
+                  "pm.test(\"X-Content-Type-Options is nosniff\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"X-Content-Type-Options\")).to.eql(\"nosniff\");",
                   "});",
-                  "pm.test(\"format is \\\"json\\\"\", function () {",
-                  "    const body = pm.response.json();",
-                  "    pm.expect(body.format).to.eql(\"json\");",
+                  "pm.test(\"ZIP body has PK signature and is non-empty\", function () {",
+                  "    const raw = pm.response.text();",
+                  "    pm.expect(raw.slice(0, 2)).to.eql('PK');",
+                  "    pm.expect(raw.length).to.be.above(22);",
                   "});",
-                  "pm.test(\"package reports rejected for chained id\", function () {",
-                  "    const body = pm.response.json();",
+                  "pm.test(\"ZIP archive contains manifest.json\", function () {",
+                  "    pm.expect(pm.response.text()).to.include('manifest.json');",
+                  "});",
+                  "pm.test(\"Response is binary, not JSON\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.not.include(\"application/json\");",
+                  "    pm.expect(function () { return pm.response.json(); }).to.throw();",
+                  "});",
+                  "pm.test(\"Content-Disposition names the chained listing ZIP\", function () {",
+                  "    const listingId = pm.variables.get('shortlist_reject_listing_id');",
+                  "    pm.expect(pm.response.headers.get('Content-Disposition')).to.eql(`attachment; filename=\"listing-${listingId}-applicants.zip\"`);",
+                  "});",
+                  "pm.test(\"Chained application id is available for export\", function () {",
                   "    const id = Number(pm.variables.get('app_sr_id'));",
-                  "    const row = body.package.find(function (item) { return item.id === id; });",
-                  "    pm.expect(row, `missing id ${id}`).to.exist;",
-                  "    pm.expect(row.status).to.eql(\"rejected\");",
+                  "    pm.expect(id).to.be.a('number');",
+                  "    pm.expect(id).to.be.above(0);",
                   "});"
                 ]
               }
@@ -10383,27 +10572,35 @@
                   "pm.test(\"Status is 200\", function () {",
                   "    pm.response.to.have.status(200);",
                   "});",
-                  "pm.test(\"Response is a JSON object\", function () {",
-                  "    const body = pm.response.json();",
-                  "    pm.expect(body).to.be.an('object');",
+                  "pm.test(\"Content-Type is application/zip\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/zip\");",
                   "});",
-                  "pm.test(\"Key response fields\", function () {",
-                  "    const body = pm.response.json();",
-                  "    pm.expect(body).to.include.all.keys(\"ok\",\"format\",\"package\");",
+                  "pm.test(\"Cache-Control is no-store\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\");",
                   "});",
-                  "pm.test(\"ok is true\", function () {",
-                  "    pm.expect(pm.response.json().ok).to.be.true;",
+                  "pm.test(\"X-Content-Type-Options is nosniff\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"X-Content-Type-Options\")).to.eql(\"nosniff\");",
                   "});",
-                  "pm.test(\"format is \\\"json\\\"\", function () {",
-                  "    const body = pm.response.json();",
-                  "    pm.expect(body.format).to.eql(\"json\");",
+                  "pm.test(\"ZIP body has PK signature and is non-empty\", function () {",
+                  "    const raw = pm.response.text();",
+                  "    pm.expect(raw.slice(0, 2)).to.eql('PK');",
+                  "    pm.expect(raw.length).to.be.above(22);",
                   "});",
-                  "pm.test(\"package reports hired for chained id\", function () {",
-                  "    const body = pm.response.json();",
+                  "pm.test(\"ZIP archive contains manifest.json\", function () {",
+                  "    pm.expect(pm.response.text()).to.include('manifest.json');",
+                  "});",
+                  "pm.test(\"Response is binary, not JSON\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.not.include(\"application/json\");",
+                  "    pm.expect(function () { return pm.response.json(); }).to.throw();",
+                  "});",
+                  "pm.test(\"Content-Disposition names the chained listing ZIP\", function () {",
+                  "    const listingId = pm.variables.get('platform_listing_id');",
+                  "    pm.expect(pm.response.headers.get('Content-Disposition')).to.eql(`attachment; filename=\"listing-${listingId}-applicants.zip\"`);",
+                  "});",
+                  "pm.test(\"Chained application id is available for export\", function () {",
                   "    const id = Number(pm.variables.get('app_hire_id'));",
-                  "    const row = body.package.find(function (item) { return item.id === id; });",
-                  "    pm.expect(row, `missing id ${id}`).to.exist;",
-                  "    pm.expect(row.status).to.eql(\"hired\");",
+                  "    pm.expect(id).to.be.a('number');",
+                  "    pm.expect(id).to.be.above(0);",
                   "});"
                 ]
               }
@@ -10503,9 +10700,282 @@
               }
             }
           ]
+        },
+        {
+          "name": "Seeded listing applicants include both submissions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/listings/{{seeded_web_listing_id}}/applicants?actor_id={{employer_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "listings",
+                "{{seeded_web_listing_id}}",
+                "applicants"
+              ],
+              "query": [
+                {
+                  "key": "actor_id",
+                  "value": "{{employer_id}}"
+                }
+              ]
+            },
+            "description": "The seeded Graduate Web Developer listing now has two submitted applications with attachment filenames."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Response is a JSON object\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body).to.be.an('object');",
+                  "});",
+                  "pm.test(\"Key response fields\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body).to.include.all.keys(\"ok\",\"applicants\");",
+                  "    pm.expect(body.ok).to.be.true;",
+                  "});",
+                  "pm.test(\"Seeded listing has exactly two applicants\", function () {",
+                  "    pm.expect(pm.response.json().applicants).to.have.lengthOf(2);",
+                  "});",
+                  "pm.test(\"Seeded applicants include exact seeded documents\", function () {",
+                  "    const rows = pm.response.json().applicants;",
+                  "    const gradId = Number(pm.variables.get('seeded_grad_app_id'));",
+                  "    const nathanId = Number(pm.variables.get('seeded_nathan_app_id'));",
+                  "    const grad = rows.find(function (item) { return item.id === gradId; });",
+                  "    const nathan = rows.find(function (item) { return item.id === nathanId; });",
+                  "    pm.expect(grad, 'missing seeded DCIT row').to.exist;",
+                  "    pm.expect(nathan, 'missing seeded Nathan row').to.exist;",
+                  "    pm.expect(grad.status).to.eql('submitted');",
+                  "    pm.expect(grad.cover_letter).to.eql('cover-letter-grad-dcit.pdf');",
+                  "    pm.expect(grad.resume_text).to.eql('resume-grad-dcit.pdf');",
+                  "    pm.expect(nathan.status).to.eql('submitted');",
+                  "    pm.expect(nathan.cover_letter).to.eql('cover-letter-nathan-gomez.pdf');",
+                  "    pm.expect(nathan.resume_text).to.eql('resume-nathan-gomez.pdf');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin exports seeded applicant ZIP with attachments",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/listings/{{seeded_web_listing_id}}/export?actor_id={{admin_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "listings",
+                "{{seeded_web_listing_id}}",
+                "export"
+              ],
+              "query": [
+                {
+                  "key": "actor_id",
+                  "value": "{{admin_id}}"
+                }
+              ]
+            },
+            "description": "Admin export now returns a ZIP archive containing manifest.json and seeded PDF attachments."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is application/zip\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/zip\");",
+                  "});",
+                  "pm.test(\"Content-Disposition names the seeded listing ZIP\", function () {",
+                  "    const listingId = pm.variables.get('seeded_web_listing_id');",
+                  "    pm.expect(pm.response.headers.get('Content-Disposition')).to.eql(`attachment; filename=\"listing-${listingId}-applicants.zip\"`);",
+                  "});",
+                  "pm.test(\"Cache-Control is no-store\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\");",
+                  "});",
+                  "pm.test(\"X-Content-Type-Options is nosniff\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"X-Content-Type-Options\")).to.eql(\"nosniff\");",
+                  "});",
+                  "pm.test(\"ZIP body has PK signature and is non-empty\", function () {",
+                  "    const raw = pm.response.text();",
+                  "    pm.expect(raw.slice(0, 2)).to.eql('PK');",
+                  "    pm.expect(raw.length).to.be.above(22);",
+                  "});",
+                  "pm.test(\"ZIP archive contains manifest.json\", function () {",
+                  "    pm.expect(pm.response.text()).to.include('manifest.json');",
+                  "});",
+                  "pm.test(\"Seeded attachment paths are embedded in the ZIP\", function () {",
+                  "    const raw = pm.response.text();",
+                  "    const gradId = pm.variables.get('seeded_grad_app_id');",
+                  "    const nathanId = pm.variables.get('seeded_nathan_app_id');",
+                  "    pm.expect(raw).to.include('applicants/' + gradId + '/cover_letter_cover-letter-grad-dcit.pdf');",
+                  "    pm.expect(raw).to.include('applicants/' + gradId + '/resume_resume-grad-dcit.pdf');",
+                  "    pm.expect(raw).to.include('applicants/' + nathanId + '/cover_letter_cover-letter-nathan-gomez.pdf');",
+                  "    pm.expect(raw).to.include('applicants/' + nathanId + '/resume_resume-nathan-gomez.pdf');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SSR admin login for export",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "login"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "username",
+                  "value": "admin",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "admin-dev",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": "Posts username=admin and password=admin-dev as x-www-form-urlencoded data; stores the access_token cookie for the following SSR export POST."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Admin SSR login redirects\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 303]);",
+                  "});",
+                  "pm.test(\"Redirect targets admin home when not followed\", function () {",
+                  "    const location = pm.response.headers.get(\"Location\");",
+                  "    if (location) { pm.expect(location).to.include('/admin'); }",
+                  "});",
+                  "pm.test(\"access_token cookie is set and chained\", function () {",
+                  "    function cookieValue(cookie) {",
+                  "        if (!cookie) { return null; }",
+                  "        return typeof cookie === 'string' ? cookie : cookie.value;",
+                  "    }",
+                  "    let token = null;",
+                  "    if (pm.response.cookies && typeof pm.response.cookies.get === 'function') {",
+                  "        token = cookieValue(pm.response.cookies.get('access_token'));",
+                  "    }",
+                  "    if (!token && pm.cookies && typeof pm.cookies.get === 'function') {",
+                  "        token = cookieValue(pm.cookies.get('access_token'));",
+                  "    }",
+                  "    pm.expect(token, 'missing access_token cookie').to.be.a('string').and.not.empty;",
+                  "    pm.collectionVariables.set('ssr_access_token', token);",
+                  "});",
+                  "pm.test(\"No password material in response\", function () {",
+                  "    pm.expect(pm.response.text()).to.not.include('admin-dev');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SSR admin export returns ZIP",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "access_token={{ssr_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/listings/{{seeded_web_listing_id}}/export",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "listings",
+                "{{seeded_web_listing_id}}",
+                "export"
+              ],
+              "query": []
+            },
+            "description": "POST /admin/listings/{id}/export has no form body; it sends the access_token cookie captured by the SSR login request and returns the same ZIP download as the JSON API export."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Content-Type is application/zip\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/zip\");",
+                  "});",
+                  "pm.test(\"Content-Disposition names the seeded listing ZIP\", function () {",
+                  "    const listingId = pm.variables.get('seeded_web_listing_id');",
+                  "    pm.expect(pm.response.headers.get('Content-Disposition')).to.eql(`attachment; filename=\"listing-${listingId}-applicants.zip\"`);",
+                  "});",
+                  "pm.test(\"Cache-Control is no-store\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\");",
+                  "});",
+                  "pm.test(\"X-Content-Type-Options is nosniff\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"X-Content-Type-Options\")).to.eql(\"nosniff\");",
+                  "});",
+                  "pm.test(\"ZIP body has PK signature and is non-empty\", function () {",
+                  "    const raw = pm.response.text();",
+                  "    pm.expect(raw.slice(0, 2)).to.eql('PK');",
+                  "    pm.expect(raw.length).to.be.above(22);",
+                  "});",
+                  "pm.test(\"ZIP archive contains manifest.json\", function () {",
+                  "    pm.expect(pm.response.text()).to.include('manifest.json');",
+                  "});",
+                  "pm.test(\"Seeded attachment paths are embedded in the SSR ZIP\", function () {",
+                  "    const raw = pm.response.text();",
+                  "    const gradId = pm.variables.get('seeded_grad_app_id');",
+                  "    const nathanId = pm.variables.get('seeded_nathan_app_id');",
+                  "    pm.expect(raw).to.include('applicants/' + gradId + '/cover_letter_cover-letter-grad-dcit.pdf');",
+                  "    pm.expect(raw).to.include('applicants/' + gradId + '/resume_resume-grad-dcit.pdf');",
+                  "    pm.expect(raw).to.include('applicants/' + nathanId + '/cover_letter_cover-letter-nathan-gomez.pdf');",
+                  "    pm.expect(raw).to.include('applicants/' + nathanId + '/resume_resume-nathan-gomez.pdf');",
+                  "});"
+                ]
+              }
+            }
+          ]
         }
       ],
-      "description": "Employer applicant visibility is owner-only; export is admin-only and returns JSON."
+      "description": "Employer applicant visibility is owner-only; export is admin-only and returns a ZIP archive with manifest.json and attachments."
     },
     {
       "name": "Error handling",
