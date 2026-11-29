@@ -311,6 +311,10 @@ def test_admin_can_review_pending_and_download_audited_export():
     assert pending.status_code == 200
     assert "QA Intern" in pending.text
     assert "Publish listing" in pending.text
+    assert '<dialog class="review-confirm-dialog"' in pending.text
+    assert 'data-dialog-title="Publish this listing?"' in pending.text
+    assert 'data-dialog-title="Reject this listing?"' in pending.text
+    assert "window.confirm" not in pending.text
 
     export_page = admin.get("/admin/listings/1/export")
     assert export_page.status_code == 200
