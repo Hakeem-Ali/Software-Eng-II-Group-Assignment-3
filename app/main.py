@@ -3,7 +3,7 @@ import logging
 from contextlib import asynccontextmanager
 
 import uvicorn
-from fastapi import FastAPI, Request, status
+from fastapi import FastAPI, HTTPException, Request, status
 from starlette.middleware import Middleware
 from starlette.middleware.sessions import SessionMiddleware
 from starlette.responses import JSONResponse, RedirectResponse
@@ -109,6 +109,21 @@ async def unauthorized_redirect_handler(request: Request, exc: Exception):
         name="401.html",
         status_code=status.HTTP_401_UNAUTHORIZED,
        )
+
+
+@app.exception_handler(status.HTTP_403_FORBIDDEN)
+async def forbidden_access_handler(request: Request, exc: HTTPException):
+    if request.url.path.startswith("/api"):
+        return JSONResponse(
+            {"detail": exc.detail},
+            status_code=status.HTTP_403_FORBIDDEN,
+        )
+    return templates.TemplateResponse(
+        request=request,
+        name="403.html",
+        context={"user": request.state.user},
+        status_code=status.HTTP_403_FORBIDDEN,
+    )
 
 
 if __name__ == "__main__":

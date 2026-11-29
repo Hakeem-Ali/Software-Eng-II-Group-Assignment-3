@@ -73,6 +73,23 @@ def test_unavailable_job_detail_renders_helpful_not_found_page():
     assert "This opportunity is no longer available" in response.text
 
 
+def test_admin_dashboard_shows_listing_summaries_and_review_tables():
+    admin = new_client()
+    login(admin, ADMIN)
+
+    dashboard = admin.get("/admin")
+
+    assert dashboard.status_code == 200
+    assert "All listings" in dashboard.text
+    assert "Awaiting Review" in dashboard.text
+    assert "Published" in dashboard.text
+    assert "QA Intern" in dashboard.text
+    assert "Recently Published" in dashboard.text
+    assert "Junior Software Engineer" in dashboard.text
+    assert "Listing Title" in dashboard.text
+    assert "Apply Mode" in dashboard.text
+
+
 def test_graduate_can_submit_and_view_application():
     client = new_client()
     login(client, GRADUATE)
@@ -264,7 +281,13 @@ def test_external_listing_rejects_non_http_application_urls():
 def test_role_restricted_views_return_forbidden():
     graduate = new_client()
     login(graduate, GRADUATE)
-    assert graduate.get("/employer").status_code == 403
+    forbidden = graduate.get("/employer")
+    assert forbidden.status_code == 403
+    assert "403" in forbidden.text
+    assert "Access Denied" in forbidden.text
+    assert "You do not have permission to view this page." in forbidden.text
+    assert "This page is not available for your account type." in forbidden.text
+    assert 'href="http://testserver/jobs">Back to Home</a>' in forbidden.text
     assert graduate.get("/admin/listings/pending").status_code == 403
 
 

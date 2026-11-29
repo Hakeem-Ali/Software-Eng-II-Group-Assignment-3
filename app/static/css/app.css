@@ -362,6 +362,148 @@ a {
   border: 1px solid color-mix(in srgb, var(--brand-ink) 25%, transparent);
 }
 
+.admin-dashboard {
+  display: grid;
+  gap: 1.25rem;
+  grid-template-columns: minmax(13rem, 0.8fr) minmax(0, 2fr);
+}
+
+.admin-dashboard-sidebar .summary-grid {
+  grid-template-columns: 1fr;
+  margin: 0 0 1.25rem;
+}
+
+.admin-dashboard-sidebar .summary-card {
+  align-items: center;
+  flex-direction: row;
+  justify-content: space-between;
+}
+
+.admin-dashboard-sidebar .summary-card strong {
+  font-size: 2rem;
+}
+
+.admin-dashboard-actions {
+  display: grid;
+  grid-template-columns: 1fr;
+}
+
+.admin-dashboard-actions a {
+  border-radius: var(--brand-radius);
+  justify-content: center;
+  text-align: center;
+}
+
+.admin-dashboard-actions a:not(.secondary) {
+  background: var(--brand-accent);
+  border: 1px solid var(--brand-accent);
+  color: var(--brand-ink);
+}
+
+.admin-dashboard-actions a:not(.secondary):hover {
+  background: color-mix(in srgb, var(--brand-accent) 88%, #000);
+  border-color: color-mix(in srgb, var(--brand-accent) 88%, #000);
+}
+
+.admin-dashboard-actions a.secondary {
+  background: var(--brand-accent-2);
+  border: 1px solid var(--brand-accent-2);
+  color: #fff;
+}
+
+.admin-dashboard-actions a.secondary:hover {
+  background: color-mix(in srgb, var(--brand-accent-2) 85%, #000);
+  border-color: color-mix(in srgb, var(--brand-accent-2) 85%, #000);
+  color: #fff;
+}
+
+.admin-dashboard-section + .admin-dashboard-section {
+  margin-top: 1.75rem;
+}
+
+.admin-dashboard-section h2 {
+  font-family: var(--brand-font-display);
+  font-size: 1.3rem;
+  margin: 0 0 0.65rem;
+}
+
+.admin-dashboard-section .table th,
+.admin-dashboard-section .table td {
+  border: 1px solid #d5dde5;
+}
+
+.admin-dashboard-section .table th {
+  background: #eef2f6;
+}
+
+.access-denied-panel {
+  align-items: center;
+  background: #fff;
+  border: 1px solid #c8c8c8;
+  border-radius: var(--brand-radius);
+  display: flex;
+  justify-content: center;
+  margin: 0 auto;
+  min-height: min(37.5rem, calc(100vh - 12rem));
+  padding: clamp(2rem, 6vw, 4rem);
+  text-align: center;
+}
+
+.access-denied-content {
+  width: min(100%, 38rem);
+}
+
+.access-denied-code {
+  color: var(--brand-ink) !important;
+  font-family: var(--brand-font-display);
+  font-size: clamp(6rem, 16vw, 9rem);
+  font-weight: 800;
+  letter-spacing: -0.06em;
+  line-height: 0.95;
+  margin: 0 0 1rem !important;
+  max-width: none !important;
+}
+
+.access-denied-content h1 {
+  font-size: clamp(2rem, 5vw, 3rem);
+  margin: 0 0 1.25rem;
+}
+
+.access-denied-content .access-denied-message {
+  color: var(--brand-ink);
+  font-size: clamp(1.1rem, 2.5vw, 1.5rem);
+  margin: 0 auto 0.5rem;
+}
+
+.access-denied-content .access-denied-detail {
+  font-size: 1.15rem;
+  margin: 0 auto 2rem;
+}
+
+.access-denied-home {
+  background: #e2e2e2;
+  border-color: #c8c8c8;
+  color: var(--brand-ink);
+  font-size: 1.2rem;
+  font-weight: 700;
+  max-width: 25rem;
+  padding: 0.85rem 1.5rem;
+  width: 100%;
+}
+
+.access-denied-home:hover,
+.access-denied-home:focus {
+  background: #d6d6d6;
+  border-color: #b7b7b7;
+  color: var(--brand-ink);
+}
+
+@media (max-width: 900px) {
+  .admin-dashboard {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* —— Job-board views —— */
 .app-main {
   max-width: 1120px;

@@ -29,6 +29,7 @@ async def get_current_user(request:Request, db:SessionDep)->User:
 
     if user is None:
         raise credentials_exception
+    request.state.user = user
     return user
 
 async def is_logged_in(request: Request, db:SessionDep):

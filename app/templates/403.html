@@ -1,0 +1,20 @@
+{% extends "authenticated-base.html" %}
+{% block title %}Access denied · HireBoard{% endblock %}
+
+{% block subpage_content %}
+<section class="access-denied-panel" aria-labelledby="access-denied-title">
+  <div class="access-denied-content">
+    <p class="access-denied-code" aria-hidden="true">403</p>
+    <h1 id="access-denied-title">Access Denied</h1>
+    <p class="access-denied-message">You do not have permission to view this page.</p>
+    <p class="access-denied-detail">This page is not available for your account type.</p>
+    {% if user.role == "graduate" %}
+    <a class="btn btn-outline-secondary access-denied-home" href="{{ url_for('jobs_view') }}">Back to Home</a>
+    {% elif user.role == "employer" %}
+    <a class="btn btn-outline-secondary access-denied-home" href="{{ url_for('employer_dashboard_view') }}">Back to Home</a>
+    {% else %}
+    <a class="btn btn-outline-secondary access-denied-home" href="{{ url_for('admin_home_view') }}">Back to Home</a>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

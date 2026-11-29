@@ -9,12 +9,69 @@
     <p>Manage employer submissions and export applicant packages when required.</p>
   </div>
 </div>
-<div class="summary-grid">
-  <div class="summary-card"><span>All listings</span><strong>{{ listing_count }}</strong></div>
-  <div class="summary-card"><span>Awaiting review</span><strong>{{ pending_count }}</strong></div>
-</div>
-<div class="app-actions">
-  <a href="{{ url_for('pending_listings_view') }}">Review pending listings</a>
-  <a class="secondary" href="{{ url_for('admin_exports_view') }}">Export applicant packages</a>
+<div class="admin-dashboard">
+  <aside class="admin-dashboard-sidebar">
+    <div class="summary-grid">
+      <div class="summary-card"><span>All listings</span><strong>{{ listing_count }}</strong></div>
+      <div class="summary-card"><span>Awaiting Review</span><strong>{{ pending_count }}</strong></div>
+      <div class="summary-card"><span>Published</span><strong>{{ published_count }}</strong></div>
+    </div>
+    <div class="app-actions admin-dashboard-actions">
+      <a href="{{ url_for('pending_listings_view') }}">Review Pending Listings</a>
+      <a class="secondary" href="{{ url_for('admin_exports_view') }}">Export Applicant Packages</a>
+    </div>
+  </aside>
+
+  <div class="admin-dashboard-content">
+    <section class="admin-dashboard-section">
+      <h2>Awaiting Review</h2>
+      {% if pending_listings %}
+      <div class="table-responsive">
+        <table class="table align-middle">
+          <thead>
+            <tr><th>Listing Title</th><th>Company</th><th>Apply Mode</th><th>Action</th></tr>
+          </thead>
+          <tbody>
+            {% for listing in pending_listings %}
+            <tr>
+              <td>{{ listing.title }}</td>
+              <td>{{ listing.company }}</td>
+              <td>{{ "On-platform" if listing.apply_mode.value == "on-platform-collect" else "External" }}</td>
+              <td><a href="{{ url_for('pending_listings_view') }}">Review</a></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state compact"><p>No listings are awaiting review.</p></div>
+      {% endif %}
+    </section>
+
+    <section class="admin-dashboard-section">
+      <h2>Recently Published</h2>
+      {% if recently_published %}
+      <div class="table-responsive">
+        <table class="table align-middle">
+          <thead>
+            <tr><th>Listing Title</th><th>Company</th><th>Apply Mode</th><th>Published</th></tr>
+          </thead>
+          <tbody>
+            {% for listing in recently_published %}
+            <tr>
+              <td>{{ listing.title }}</td>
+              <td>{{ listing.company }}</td>
+              <td>{{ "On-platform" if listing.apply_mode.value == "on-platform-collect" else "External" }}</td>
+              <td>{{ (listing.published_at or listing.created_at).strftime("%Y-%m-%d") }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state compact"><p>No listings have been published yet.</p></div>
+      {% endif %}
+    </section>
+  </div>
 </div>
 {% endblock %}
