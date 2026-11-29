@@ -31,6 +31,37 @@ Open http://127.0.0.1:5000 — SSR auth shell; scenario JSON under `/api` and Op
 
 JSON login: `POST /api/auth/login` with `{"email","password"}`.
 
+## Notification email delivery
+
+Email notifications are written to a persistent outbox when a notification is
+created. The web service checks the outbox every 60 seconds and sends queued
+email without a separate worker. On Render Free this poller runs only while the
+web service is awake; queued emails wait while the service is spun down and are
+sent after it wakes. For guaranteed, timely delivery, use an always-on worker or
+a scheduled job instead.
+
+The deployed Render Free service's Gmail SMTP attempts failed with
+connection-level errors. For Render Free, use Brevo's HTTPS API: create an API
+key, verify the sender address with Brevo, and set these web-service
+environment variables:
+
+```text
+EMAIL_PROVIDER=brevo
+BREVO_API_KEY=<Brevo API key>
+EMAIL_FROM_EMAIL=<verified sender address>
+EMAIL_API_TIMEOUT_SECONDS=10
+```
+
+For deployments that permit outbound SMTP, set `EMAIL_PROVIDER=smtp` and
+configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_STARTTLS`, `SMTP_USERNAME`,
+`SMTP_PASSWORD`, and `SMTP_FROM_EMAIL`. For Gmail, use `smtp.gmail.com`, port
+587, STARTTLS, and a Google App Password. Do not commit credentials.
+
+Delivery failures are retried by the next poll. Delivery is at-least-once if a
+process exits after sending but before recording success, so a rare duplicate
+email is possible. You can also run `python manage.py deliver-notifications`
+manually to process the outbox.
+
 ## Student brief
 
 See [`ASSIGNMENT.md`](ASSIGNMENT.md) and [`docs/ACCEPTANCE.md`](docs/ACCEPTANCE.md).

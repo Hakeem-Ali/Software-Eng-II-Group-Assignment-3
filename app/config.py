@@ -1,9 +1,10 @@
-from functools import lru_cache
 import os
 import re
+from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
-from pydantic import field_validator
+from pydantic import SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Prefer a real .env; fall back to committed examples for first-run clones.
@@ -107,6 +108,44 @@ class Settings(BaseSettings):
     db_additional_overflow: int = 10
     db_pool_timeout: int = 10
     db_pool_recycle: int = 10
+    email_provider: Literal["smtp", "brevo"] = "smtp"
+    email_from_email: str = ""
+    brevo_api_key: SecretStr = SecretStr("")
+    email_api_timeout_seconds: int = 10
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_username: str = ""
+    smtp_password: SecretStr = SecretStr("")
+    smtp_from_email: str = ""
+    smtp_starttls: bool = True
+    smtp_timeout_seconds: int = 10
+
+    @model_validator(mode="after")
+    def settings_are_valid(self) -> "Settings":
+        if self.smtp_port < 1 or self.smtp_port > 65535:
+            raise ValueError("SMTP_PORT must be between 1 and 65535")
+        if self.smtp_timeout_seconds <= 0:
+            raise ValueError("SMTP_TIMEOUT_SECONDS must be positive")
+        if self.email_api_timeout_seconds <= 0:
+            raise ValueError("EMAIL_API_TIMEOUT_SECONDS must be positive")
+        if self.email_provider == "brevo":
+            if not self.email_from_email:
+                raise ValueError(
+                    "EMAIL_FROM_EMAIL is required when EMAIL_PROVIDER=brevo"
+                )
+            if not self.brevo_api_key.get_secret_value():
+                raise ValueError(
+                    "BREVO_API_KEY is required when EMAIL_PROVIDER=brevo"
+                )
+        return self
+
+    @property
+    def email_delivery_enabled(self) -> bool:
+        if self.email_provider == "brevo":
+            return bool(
+                self.email_from_email and self.brevo_api_key.get_secret_value()
+            )
+        return bool(self.smtp_host and self.smtp_from_email)
 
     @field_validator("app_port", mode="before")
     @classmethod
