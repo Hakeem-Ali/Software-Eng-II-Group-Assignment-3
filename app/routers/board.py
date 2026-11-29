@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from app.dependencies.services import (
@@ -179,7 +180,17 @@ def export(
     result = service.export_applicants(actor_id, listing_id)
     if not result.get("ok"):
         raise fail(result)
-    return result
+    return Response(
+        content=result["package"],
+        media_type="application/zip",
+        headers={
+            "Content-Disposition": (
+                f'attachment; filename="listing-{listing_id}-applicants.zip"'
+            ),
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
 
 
 @router.post("/applications/{application_id}/transition")

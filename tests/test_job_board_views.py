@@ -1,6 +1,9 @@
 """Browser-view tests for authenticated job-board workflows."""
 
+import json
 from datetime import datetime, timezone
+from io import BytesIO
+from zipfile import ZipFile
 
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
@@ -323,11 +326,35 @@ def test_admin_can_review_pending_and_download_audited_export():
 
     package = admin.post("/admin/listings/1/export")
     assert package.status_code == 200
-    assert "attachment;" in package.headers["content-disposition"]
+    assert package.headers["content-type"] == "application/zip"
+    assert package.headers["content-disposition"].endswith(
+        'filename="listing-1-applicants.zip"'
+    )
     assert package.headers["cache-control"] == "no-store"
-    exported_applicants = package.json()
-    assert exported_applicants[0]["cover_letter"] == "cover letter.pdf"
-    assert package.headers["content-type"].startswith("application/json")
+    with ZipFile(BytesIO(package.content)) as archive:
+        manifest = json.loads(archive.read("manifest.json"))
+        applicant = manifest["applicants"][0]
+        assert applicant["applicant"]["email"] == "grad.dcit@example.com"
+        assert applicant["cover_letter"]["filename"] == "cover letter.pdf"
+        assert applicant["resume"]["filename"] == "resume.pdf"
+        assert (
+            archive.read(applicant["cover_letter"]["archive_path"])
+            == b"%PDF-1.7\nSensitive cover note"
+        )
+        assert (
+            archive.read(applicant["resume"]["archive_path"])
+            == b"%PDF-1.7\nSensitive resume"
+        )
+
+    api_package = admin.get(
+        "/api/admin/listings/1/export",
+        params={"actor_id": 1},
+    )
+    assert api_package.status_code == 200
+    assert api_package.headers["content-type"] == "application/zip"
+    with ZipFile(BytesIO(api_package.content)) as archive:
+        manifest = json.loads(archive.read("manifest.json"))
+    assert len(manifest["applicants"]) == 1
 
 
 def test_notification_subscription_controls_follow_graduate_eligibility():

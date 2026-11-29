@@ -1,11 +1,13 @@
 
+import json
+from io import BytesIO
+from zipfile import ZipFile
+
 import pytest
 from sqlalchemy.pool import StaticPool
-from sqlmodel import SQLModel, Session, create_engine, select
+from sqlmodel import Session, SQLModel, create_engine, select
 
-import app.models
-from app.models.user import User
-from app.models.listing import Listing, ApplyMode
+import app.models  # noqa: F401
 from app.models.application import (
     Application,
     ApplicationAction,
@@ -13,7 +15,9 @@ from app.models.application import (
     ApplicationStatus,
 )
 from app.models.export_audit import ExportAudit
+from app.models.listing import ApplyMode, Listing
 from app.models.notification import Notification, NotificationChannel
+from app.models.user import User
 
 
 @pytest.fixture
@@ -519,9 +523,15 @@ def test_admin_export_records_audit_and_returns_applicants(
     )
 
     assert result["ok"] is True
-    assert result["format"] == "json"
-    assert len(result["package"]) == 1
-    assert result["package"][0]["id"] == application_context["application_id"]
+    assert result["format"] == "zip"
+    with ZipFile(BytesIO(result["package"])) as archive:
+        manifest = json.loads(archive.read("manifest.json"))
+    assert len(manifest["applicants"]) == 1
+    applicant = manifest["applicants"][0]
+    assert applicant["application_id"] == application_context["application_id"]
+    assert applicant["applicant"]["username"] == "graduate"
+    assert applicant["cover_letter"] == "Test cover letter"
+    assert applicant["resume"] == "Test resume"
     with Session(application_context["engine"]) as session:
         audit = session.exec(select(ExportAudit)).one()
         assert audit.admin_id == application_context["admin_id"]

@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import json
+from io import BytesIO
+from pathlib import PurePosixPath, PureWindowsPath
 from typing import Any
+from zipfile import ZIP_DEFLATED, ZipFile
 
 from app.models.application import (
     Application,
@@ -47,6 +51,82 @@ class ApplicationService:
         self.export_audits = export_audits
         self.unit_of_work = unit_of_work
         self.attachments = attachments
+
+    def _build_applicant_archive(
+        self, listing: Any, applications: list[Application]
+    ) -> bytes:
+        manifest: dict[str, Any] = {
+            "listing": {
+                "id": listing.id,
+                "title": listing.title,
+                "company": listing.company,
+                "deadline": listing.deadline,
+                "apply_mode": str(listing.apply_mode),
+            },
+            "applicants": [],
+        }
+        archive_buffer = BytesIO()
+
+        with ZipFile(archive_buffer, "w", compression=ZIP_DEFLATED) as archive:
+            for application in applications:
+                if application.id is None:
+                    raise RuntimeError("application ID is missing from export")
+                applicant = self.users.get_by_id(application.graduate_id)
+                if applicant is None:
+                    raise RuntimeError(
+                        f"applicant for application {application.id} was not found"
+                    )
+
+                attachments = (
+                    self.attachments.for_application(application.id)
+                    if self.attachments is not None
+                    else []
+                )
+                attachment_data: dict[str, dict[str, str]] = {}
+                for attachment in attachments:
+                    if attachment.attachment_type not in {"cover_letter", "resume"}:
+                        continue
+                    filename = PureWindowsPath(
+                        PurePosixPath(attachment.filename).name
+                    ).name
+                    if not filename:
+                        filename = "document"
+                    archive_path = (
+                        f"applicants/{application.id}/"
+                        f"{attachment.attachment_type}_{filename}"
+                    )
+                    archive.writestr(archive_path, attachment.data)
+                    attachment_data[attachment.attachment_type] = {
+                        "filename": attachment.filename,
+                        "content_type": attachment.content_type,
+                        "size_bytes": attachment.size_bytes,
+                        "archive_path": archive_path,
+                    }
+
+                manifest["applicants"].append(
+                    {
+                        "application_id": application.id,
+                        "applicant": {
+                            "username": applicant.username,
+                            "email": applicant.email,
+                        },
+                        "status": str(application.status),
+                        "submitted_at": application.created_at.isoformat(),
+                        "cover_letter": attachment_data.get(
+                            "cover_letter", application.cover_letter
+                        ),
+                        "resume": attachment_data.get(
+                            "resume", application.resume_text
+                        ),
+                    }
+                )
+
+            archive.writestr(
+                "manifest.json",
+                json.dumps(manifest, indent=2, ensure_ascii=False),
+            )
+
+        return archive_buffer.getvalue()
 
     def _record_status_change(
         self,
@@ -254,16 +334,16 @@ class ApplicationService:
         if listing is None:
             return {"ok": False, "error": "listing not found"}
         rows = self.applications.for_listing(listing_id)
-        package = [row.model_dump() for row in rows]
+        package = self._build_applicant_archive(listing, rows)
         self.export_audits.add(
             ExportAudit(
                 admin_id=admin_id,
                 listing_id=listing_id,
-                applicant_count=len(package),
+                applicant_count=len(rows),
             )
         )
         self.unit_of_work.commit()
-        return {"ok": True, "format": "json", "package": package}
+        return {"ok": True, "format": "zip", "package": package}
 
     def transition_application(
         self, actor_id: int, application_id: int, action: str

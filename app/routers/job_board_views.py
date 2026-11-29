@@ -7,8 +7,7 @@ from typing import Any
 from urllib.parse import quote
 
 from fastapi import Depends, File, Form, HTTPException, Request, UploadFile
-from fastapi.encoders import jsonable_encoder
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from starlette import status
 from starlette.concurrency import run_in_threadpool
 
@@ -608,11 +607,12 @@ def admin_export_action(
     result = service.export_applicants(user_id, listing_id)
     if not result.get("ok"):
         raise fail(result)
-    return JSONResponse(
-        content=jsonable_encoder(result["package"]),
+    return Response(
+        content=result["package"],
+        media_type="application/zip",
         headers={
             "Content-Disposition": (
-                f'attachment; filename="listing-{listing_id}-applicants.json"'
+                f'attachment; filename="listing-{listing_id}-applicants.zip"'
             ),
             "Cache-Control": "no-store",
             "X-Content-Type-Options": "nosniff",
