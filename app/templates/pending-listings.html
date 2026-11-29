@@ -31,10 +31,17 @@
     <h3>Description</h3>
     <p class="description-body">{{ listing.description }}</p>
     <div class="form-actions">
-      <form method="post" action="{{ url_for('publish_listing_action', listing_id=listing.id) }}" data-confirm="Publish this listing for eligible graduates?">
+      <form method="post" action="{{ url_for('publish_listing_action', listing_id=listing.id) }}"
+        data-dialog-title="Publish this listing?"
+        data-dialog-message="{{ listing.title }} will become visible to eligible graduates."
+        data-dialog-confirm="Publish listing">
         <button class="btn btn-primary" type="submit">Publish listing</button>
       </form>
-      <form method="post" action="{{ url_for('deny_listing_action', listing_id=listing.id) }}" data-confirm="Reject this listing submission?">
+      <form method="post" action="{{ url_for('deny_listing_action', listing_id=listing.id) }}"
+        data-dialog-title="Reject this listing?"
+        data-dialog-message="{{ listing.title }} will not be published."
+        data-dialog-confirm="Reject listing"
+        data-dialog-danger="true">
         <button class="btn btn-outline-danger" type="submit">Reject</button>
       </form>
     </div>
@@ -47,14 +54,71 @@
   <p>New employer submissions will appear here.</p>
 </div>
 {% endif %}
+
+<dialog class="review-confirm-dialog" aria-labelledby="review-confirm-title" aria-describedby="review-confirm-message">
+  <div class="review-confirm-content">
+    <p class="eyebrow">Confirm action</p>
+    <h2 id="review-confirm-title"></h2>
+    <p id="review-confirm-message"></p>
+    <div class="review-confirm-actions">
+      <button class="btn btn-outline-secondary" type="button" data-dialog-cancel>Cancel</button>
+      <button class="btn btn-primary" type="button" data-dialog-submit>Confirm</button>
+    </div>
+  </div>
+</dialog>
 {% endblock %}
 
 {% block subpage_scripts %}
 <script>
-  document.querySelectorAll("form[data-confirm]").forEach((form) => {
+  const reviewDialog = document.querySelector(".review-confirm-dialog");
+  const dialogTitle = reviewDialog.querySelector("#review-confirm-title");
+  const dialogMessage = reviewDialog.querySelector("#review-confirm-message");
+  const dialogSubmit = reviewDialog.querySelector("[data-dialog-submit]");
+  const dialogCancel = reviewDialog.querySelector("[data-dialog-cancel]");
+  let pendingForm = null;
+  let pendingSubmitter = null;
+  let confirmedForm = null;
+
+  document.querySelectorAll("form[data-dialog-title]").forEach((form) => {
     form.addEventListener("submit", (event) => {
-      if (!window.confirm(form.dataset.confirm)) event.preventDefault();
+      if (confirmedForm === form) {
+        confirmedForm = null;
+        return;
+      }
+
+      event.preventDefault();
+      pendingForm = form;
+      pendingSubmitter = event.submitter;
+      dialogTitle.textContent = form.dataset.dialogTitle;
+      dialogMessage.textContent = form.dataset.dialogMessage;
+      dialogSubmit.textContent = form.dataset.dialogConfirm;
+      dialogSubmit.classList.toggle("btn-danger", form.dataset.dialogDanger === "true");
+      dialogSubmit.classList.toggle("btn-primary", form.dataset.dialogDanger !== "true");
+      reviewDialog.showModal();
+      dialogCancel.focus();
     });
+  });
+
+  dialogSubmit.addEventListener("click", () => {
+    if (!pendingForm) return;
+    const form = pendingForm;
+    const submitter = pendingSubmitter;
+    confirmedForm = form;
+    pendingForm = null;
+    pendingSubmitter = null;
+    reviewDialog.close();
+    if (submitter) {
+      form.requestSubmit(submitter);
+    } else {
+      form.requestSubmit();
+    }
+  });
+
+  dialogCancel.addEventListener("click", () => reviewDialog.close());
+
+  reviewDialog.addEventListener("close", () => {
+    pendingForm = null;
+    pendingSubmitter = null;
   });
 </script>
 {% endblock %}
