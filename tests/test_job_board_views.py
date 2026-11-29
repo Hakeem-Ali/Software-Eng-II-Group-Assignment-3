@@ -10,6 +10,7 @@ from sqlmodel import Session, select
 
 from app.database import engine
 from app.main import app
+from app.models.application import Application, ApplicationHistory
 from app.models.application_attachment import ApplicationAttachment
 from app.models.listing import Listing
 from app.seed import seed
@@ -284,6 +285,8 @@ def test_only_listing_owner_can_review_applicants():
     assert "grad.dcit@example.com" in applicants.text
     assert "Download cover letter.pdf" in applicants.text
     assert "Mark as reviewed" in applicants.text
+    assert '<dialog class="review-confirm-dialog"' in applicants.text
+    assert "window.confirm" not in applicants.text
     listing_applications = owner.get(
         "/api/listings/1/applicants", params={"actor_id": 4}
     ).json()["applicants"]
@@ -292,6 +295,16 @@ def test_only_listing_owner_can_review_applicants():
         for item in listing_applications
         if item["graduate_id"] == 2
     )
+    reviewed = owner.post(
+        f"/employer/applications/{application_id}/transition",
+        data={"listing_id": 1, "action": "mark_reviewed"},
+        follow_redirects=False,
+    )
+    assert reviewed.status_code == 303
+    applicants = owner.get("/employer/listings/1/applicants")
+    assert 'data-dialog-title="Reject application?"' in applicants.text
+    assert 'data-dialog-title="Shortlist applicant?"' in applicants.text
+    assert "Add grad.dcit to your shortlist for this listing?" in applicants.text
     attachment = owner.get(f"/applications/{application_id}/attachments/resume")
     assert attachment.status_code == 200
     assert attachment.content == b"%PDF-1.7\nResume"
@@ -317,6 +330,25 @@ def test_only_listing_owner_can_review_applicants():
     )
 
 
+def test_download_applicant_package_is_disabled_when_listing_has_no_applicants():
+    with Session(engine) as db:
+        for model in (ApplicationAttachment, ApplicationHistory, Application):
+            for record in db.exec(select(model)).all():
+                db.delete(record)
+        db.commit()
+
+    admin = new_client()
+    login(admin, ADMIN)
+    export_page = admin.get("/admin/listings/1/export")
+
+    assert export_page.status_code == 200
+    assert (
+        'type="submit" disabled>Download applicant package</button>'
+        in export_page.text
+    )
+    assert "There are no applicants to export for this listing." in export_page.text
+
+
 def test_admin_can_review_pending_and_download_audited_export():
     graduate = new_client()
     login(graduate, GRADUATE)
@@ -335,6 +367,7 @@ def test_admin_can_review_pending_and_download_audited_export():
     assert pending.status_code == 200
     assert "QA Intern" in pending.text
     assert "Publish listing" in pending.text
+    assert "Back to admin dashboard" in pending.text
     assert '<dialog class="review-confirm-dialog"' in pending.text
     assert 'data-dialog-title="Publish this listing?"' in pending.text
     assert 'data-dialog-title="Reject this listing?"' in pending.text
@@ -344,6 +377,16 @@ def test_admin_can_review_pending_and_download_audited_export():
     assert export_page.status_code == 200
     assert "1" in export_page.text
     assert "Sensitive personal data" in export_page.text
+    assert '<dialog class="review-confirm-dialog"' in export_page.text
+    assert "This will download 1 applicant record(s)" in export_page.text
+    assert "window.confirm" not in export_page.text
+    assert (
+        'type="submit" disabled>Download applicant package</button>'
+        not in export_page.text
+    )
+    exports = admin.get("/admin/exports")
+    assert exports.status_code == 200
+    assert "Back to admin dashboard" in exports.text
 
     package = admin.post("/admin/listings/1/export")
     assert package.status_code == 200

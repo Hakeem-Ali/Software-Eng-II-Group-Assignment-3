@@ -23,18 +23,57 @@
   <p>This package contains applicants' identifiers, cover letters, and resume text. Download and store it securely; the export is recorded for audit.</p>
 </div>
 
-<form method="post" action="{{ url_for('admin_export_action', listing_id=listing.id) }}" data-confirm="Export {{ applicant_count }} applicant record(s)? This will be recorded in the audit log.">
+<form method="post" action="{{ url_for('admin_export_action', listing_id=listing.id) }}"
+  data-dialog-title="Export applicant package?"
+  data-dialog-message="This will download {{ applicant_count }} applicant record(s) containing sensitive personal data. The export will be recorded in the audit log."
+  data-dialog-confirm="Download package">
   <button class="btn btn-primary" type="submit" {% if applicant_count == 0 %}disabled{% endif %}>Download applicant package</button>
 </form>
 {% if applicant_count == 0 %}<p class="form-text mt-2">There are no applicants to export for this listing.</p>{% endif %}
+
+<dialog class="review-confirm-dialog" aria-labelledby="export-confirm-title" aria-describedby="export-confirm-message">
+  <div class="review-confirm-content">
+    <p class="eyebrow">Sensitive data</p>
+    <h2 id="export-confirm-title"></h2>
+    <p id="export-confirm-message"></p>
+    <div class="review-confirm-actions">
+      <button class="btn btn-outline-secondary" type="button" data-dialog-cancel>Cancel</button>
+      <button class="btn btn-primary" type="button" data-dialog-submit>Confirm</button>
+    </div>
+  </div>
+</dialog>
 {% endblock %}
 
 {% block subpage_scripts %}
 <script>
-  document.querySelectorAll("form[data-confirm]").forEach((form) => {
-    form.addEventListener("submit", (event) => {
-      if (!window.confirm(form.dataset.confirm)) event.preventDefault();
-    });
+  const exportDialog = document.querySelector(".review-confirm-dialog");
+  const exportTitle = exportDialog.querySelector("#export-confirm-title");
+  const exportMessage = exportDialog.querySelector("#export-confirm-message");
+  const exportSubmit = exportDialog.querySelector("[data-dialog-submit]");
+  const exportCancel = exportDialog.querySelector("[data-dialog-cancel]");
+  const exportForm = document.querySelector("form[data-dialog-title]");
+  let confirmedForm = null;
+
+  exportForm.addEventListener("submit", (event) => {
+    if (confirmedForm === exportForm) {
+      confirmedForm = null;
+      return;
+    }
+
+    event.preventDefault();
+    exportTitle.textContent = exportForm.dataset.dialogTitle;
+    exportMessage.textContent = exportForm.dataset.dialogMessage;
+    exportSubmit.textContent = exportForm.dataset.dialogConfirm;
+    exportDialog.showModal();
+    exportCancel.focus();
   });
+
+  exportSubmit.addEventListener("click", () => {
+    confirmedForm = exportForm;
+    exportDialog.close();
+    exportForm.requestSubmit();
+  });
+
+  exportCancel.addEventListener("click", () => exportDialog.close());
 </script>
 {% endblock %}

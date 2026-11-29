@@ -46,7 +46,13 @@
     <form class="form-actions" method="post" action="{{ url_for('application_transition_action', application_id=applicant.id) }}">
       <input type="hidden" name="listing_id" value="{{ listing.id }}">
       {% for action in applicant.available_actions %}
-      <button class="btn {{ 'btn-outline-danger' if action == 'reject' else 'btn-primary' }}" type="submit" name="action" value="{{ action }}" {% if action == "reject" %}data-confirm="Reject this application?"{% endif %}>
+      <button class="btn {{ 'btn-outline-danger' if action == 'reject' else 'btn-primary' }}" type="submit" name="action" value="{{ action }}"
+        {% if action in ("reject", "shortlist") %}
+        data-dialog-title="{{ 'Reject application?' if action == 'reject' else 'Shortlist applicant?' }}"
+        data-dialog-message="{% if action == 'reject' %}Reject this application from {{ applicant.username }}? This action cannot be undone.{% else %}Add {{ applicant.username }} to your shortlist for this listing?{% endif %}"
+        data-dialog-confirm="{{ 'Reject application' if action == 'reject' else 'Shortlist applicant' }}"
+        data-dialog-danger="{{ 'true' if action == 'reject' else 'false' }}"
+        {% endif %}>
         {{ {"mark_reviewed": "Mark as reviewed", "shortlist": "Shortlist", "reject": "Reject", "hire": "Mark as hired"}[action] }}
       </button>
       {% endfor %}
@@ -63,16 +69,63 @@
   <p>Applications collected through HireBoard will appear here.</p>
 </div>
 {% endif %}
+
+<dialog class="review-confirm-dialog" aria-labelledby="application-confirm-title" aria-describedby="application-confirm-message">
+  <div class="review-confirm-content">
+    <p class="eyebrow">Confirm action</p>
+    <h2 id="application-confirm-title"></h2>
+    <p id="application-confirm-message"></p>
+    <div class="review-confirm-actions">
+      <button class="btn btn-outline-secondary" type="button" data-dialog-cancel>Cancel</button>
+      <button class="btn btn-primary" type="button" data-dialog-submit>Confirm</button>
+    </div>
+  </div>
+</dialog>
 {% endblock %}
 
 {% block subpage_scripts %}
 <script>
-  document.querySelectorAll("[data-confirm]").forEach((button) => {
+  const applicationDialog = document.querySelector(".review-confirm-dialog");
+  const applicationTitle = applicationDialog.querySelector("#application-confirm-title");
+  const applicationMessage = applicationDialog.querySelector("#application-confirm-message");
+  const applicationSubmit = applicationDialog.querySelector("[data-dialog-submit]");
+  const applicationCancel = applicationDialog.querySelector("[data-dialog-cancel]");
+  let pendingButton = null;
+  let confirmedButton = null;
+
+  document.querySelectorAll("button[data-dialog-title]").forEach((button) => {
     button.form.addEventListener("submit", (event) => {
-      if (event.submitter === button && !window.confirm(button.dataset.confirm)) {
-        event.preventDefault();
+      if (event.submitter === confirmedButton) {
+        confirmedButton = null;
+        return;
       }
+
+      if (event.submitter !== button) return;
+
+      event.preventDefault();
+      pendingButton = button;
+      applicationTitle.textContent = button.dataset.dialogTitle;
+      applicationMessage.textContent = button.dataset.dialogMessage;
+      applicationSubmit.textContent = button.dataset.dialogConfirm;
+      applicationSubmit.classList.toggle("btn-danger", button.dataset.dialogDanger === "true");
+      applicationSubmit.classList.toggle("btn-primary", button.dataset.dialogDanger !== "true");
+      applicationDialog.showModal();
+      applicationCancel.focus();
     });
+  });
+
+  applicationSubmit.addEventListener("click", () => {
+    if (!pendingButton) return;
+    const button = pendingButton;
+    pendingButton = null;
+    confirmedButton = button;
+    applicationDialog.close();
+    button.form.requestSubmit(button);
+  });
+
+  applicationCancel.addEventListener("click", () => applicationDialog.close());
+  applicationDialog.addEventListener("close", () => {
+    pendingButton = null;
   });
 </script>
 {% endblock %}

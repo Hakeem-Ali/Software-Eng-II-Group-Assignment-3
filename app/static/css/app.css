@@ -773,6 +773,16 @@ a {
   color: var(--brand-accent-ink);
 }
 
+.btn-primary:disabled,
+.btn-primary:disabled:hover,
+.btn-primary:disabled:focus {
+  background: #e5e9ed;
+  border-color: #d5dde5;
+  color: #78838d;
+  cursor: not-allowed;
+  opacity: 1;
+}
+
 @media (max-width: 700px) {
   .app-topbar,
   .app-topnav {
