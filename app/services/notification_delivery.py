@@ -20,6 +20,41 @@ from app.repositories.user import UserRepository
 logger = logging.getLogger(__name__)
 
 
+def _http_error_summary(exc: httpx.HTTPStatusError) -> str:
+    response = exc.response
+    try:
+        payload = response.json()
+    except ValueError:
+        payload = None
+
+    code = payload.get("code") if isinstance(payload, dict) else None
+    if not isinstance(code, str) or not code or len(code) > 40 or not all(
+        char.isascii() and (char.isalnum() or char in "_-") for char in code
+    ):
+        code = None
+
+    message = payload.get("message") if isinstance(payload, dict) else None
+    category = None
+    if isinstance(message, str):
+        normalized = message.casefold()
+        if "ip" in normalized and any(
+            term in normalized
+            for term in ("not authorized", "not allowed", "blocked", "unauthorized")
+        ):
+            category = "ip_rejected"
+        elif any(
+            term in normalized
+            for term in ("key not found", "invalid api key", "api key invalid")
+        ):
+            category = "api_key_rejected"
+        elif "permission" in normalized or "access denied" in normalized:
+            category = "permission_denied"
+
+    details = [value for value in (code, category) if value]
+    suffix = f" ({'; '.join(details)})" if details else ""
+    return f"HTTP {response.status_code}{suffix}"
+
+
 class EmailTransport(Protocol):
     def send(self, recipient: str, subject: str, body: str) -> None: ...
 
@@ -120,7 +155,7 @@ class NotificationDeliveryWorker:
                 )
             except Exception as exc:  # noqa: BLE001 - persist transport failures
                 error_type = (
-                    f"HTTP {exc.response.status_code}"
+                    _http_error_summary(exc)
                     if isinstance(exc, httpx.HTTPStatusError)
                     else type(exc).__name__
                 )

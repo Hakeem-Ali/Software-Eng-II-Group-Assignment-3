@@ -101,15 +101,28 @@ def test_failed_email_is_recorded_and_can_be_retried(test_session):
     assert delivered.attempts == 2
 
 
-def test_http_email_error_records_only_status_code(test_session):
+@pytest.mark.parametrize(
+    ("message", "expected_category"),
+    [
+        ("Invalid API key xkeysib-sensitive-value", "api_key_rejected"),
+        ("IP address not authorized", "ip_rejected"),
+    ],
+)
+def test_http_email_error_records_only_safe_details(
+    test_session, message, expected_category
+):
     repository, _, notification = _notification_repository(test_session)
     request = httpx.Request("POST", "https://api.brevo.com/v3/smtp/email")
-    response = httpx.Response(401, request=request)
+    response = httpx.Response(
+        401,
+        request=request,
+        json={"code": "unauthorized", "message": message},
+    )
 
     class UnauthorizedTransport:
         def send(self, recipient, subject, body):
             raise httpx.HTTPStatusError(
-                "Unauthorized response body", request=request, response=response
+                message, request=request, response=response
             )
 
     worker = NotificationDeliveryWorker(
@@ -122,8 +135,9 @@ def test_http_email_error_records_only_status_code(test_session):
     assert worker.deliver_pending() == {"claimed": 1, "sent": 0, "failed": 1}
     delivery = test_session.get(NotificationDelivery, notification.id)
     assert delivery.status == NotificationDeliveryStatus.FAILED
-    assert delivery.last_error == "HTTP 401"
-    assert "Unauthorized response body" not in delivery.last_error
+    assert delivery.last_error == f"HTTP 401 (unauthorized; {expected_category})"
+    assert message not in delivery.last_error
+    assert "xkeysib-sensitive-value" not in delivery.last_error
 
 
 def test_web_batch_retries_failed_deliveries(monkeypatch, test_session):
