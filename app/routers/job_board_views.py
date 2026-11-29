@@ -547,8 +547,51 @@ def admin_exports_view(
     request: Request,
     user: AuthDep,
     db: SessionDep,
+    q: str = "",
+    status: str = "all",
+    applicant_count: str = "",
 ):
     _require_role(user, "admin")
+    try:
+        selected_status = None if status == "all" else ListingStatus(status)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=422, detail="Invalid listing status filter."
+        ) from exc
+
+    search_query = q.strip()
+    applicant_count_filter = applicant_count.strip()
+    try:
+        selected_applicant_count = (
+            int(applicant_count_filter) if applicant_count_filter else None
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=422,
+            detail="Applicant count filter must be a non-negative integer.",
+        ) from exc
+    if selected_applicant_count is not None and selected_applicant_count < 0:
+        raise HTTPException(
+            status_code=422,
+            detail="Applicant count filter must be a non-negative integer.",
+        )
+
+    matching_listings = ListingRepository(db).for_graduates()
+    if selected_status is not None:
+        matching_listings = [
+            listing
+            for listing in matching_listings
+            if listing.status == selected_status
+        ]
+    if search_query:
+        normalized_query = search_query.casefold()
+        matching_listings = [
+            listing
+            for listing in matching_listings
+            if normalized_query in listing.title.casefold()
+            or normalized_query in listing.company.casefold()
+        ]
+
     application_repository = ApplicationRepository(db)
     listings = [
         {
@@ -559,14 +602,27 @@ def admin_exports_view(
                 else 0
             ),
         }
-        for listing in ListingRepository(db).for_graduates()
+        for listing in matching_listings
     ]
+    if selected_applicant_count is not None:
+        listings = [
+            listing
+            for listing in listings
+            if listing["applicant_count"] == selected_applicant_count
+        ]
     return templates.TemplateResponse(
         request=request,
         name="admin-exports.html",
         context={
             "user": user,
             "listings": listings,
+            "search_query": search_query,
+            "status_filter": status,
+            "applicant_count_filter": applicant_count_filter,
+            "status_options": [
+                (listing_status.value, listing_status.value.title())
+                for listing_status in ListingStatus
+            ],
         },
     )
 

@@ -387,6 +387,37 @@ def test_admin_can_review_pending_and_download_audited_export():
     exports = admin.get("/admin/exports")
     assert exports.status_code == 200
     assert "Back to admin dashboard" in exports.text
+    assert 'name="q"' in exports.text
+    assert 'name="status"' in exports.text
+
+    filtered_exports = admin.get(
+        "/admin/exports", params={"q": "qa", "status": "pending"}
+    )
+    assert filtered_exports.status_code == 200
+    assert "QA Intern" in filtered_exports.text
+    assert "Junior Software Engineer" not in filtered_exports.text
+    assert 'option value="pending" selected' in filtered_exports.text
+
+    applicant_count_exports = admin.get(
+        "/admin/exports", params={"q": "qa", "applicant_count": "0"}
+    )
+    assert applicant_count_exports.status_code == 200
+    assert "QA Intern" in applicant_count_exports.text
+    assert 'name="applicant_count"' in applicant_count_exports.text
+    assert 'value="0"' in applicant_count_exports.text
+
+    no_applicant_count_match = admin.get(
+        "/admin/exports", params={"q": "qa", "applicant_count": "1"}
+    )
+    assert no_applicant_count_match.status_code == 200
+    assert "QA Intern" not in no_applicant_count_match.text
+    assert "No matching listings" in no_applicant_count_match.text
+
+    no_matches = admin.get("/admin/exports", params={"q": "no such listing"})
+    assert no_matches.status_code == 200
+    assert "No matching listings" in no_matches.text
+    assert admin.get("/admin/exports", params={"status": "invalid"}).status_code == 422
+    assert admin.get("/admin/exports", params={"applicant_count": "-1"}).status_code == 422
 
     package = admin.post("/admin/listings/1/export")
     assert package.status_code == 200

@@ -11,6 +11,35 @@
   </div>
 </div>
 
+<form class="search-form" method="get" action="{{ url_for('admin_exports_view') }}">
+  <input
+    class="form-control"
+    type="search"
+    name="q"
+    value="{{ search_query }}"
+    placeholder="Search by listing or company"
+    aria-label="Search by listing or company">
+  <select class="form-select" name="status" aria-label="Filter by listing status">
+    <option value="all" {% if status_filter == "all" %}selected{% endif %}>All statuses</option>
+    {% for value, label in status_options %}
+    <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+  <input
+    class="form-control"
+    type="number"
+    name="applicant_count"
+    min="0"
+    step="1"
+    value="{{ applicant_count_filter }}"
+    placeholder="Exact applicant count"
+    aria-label="Filter by exact applicant count">
+  <button class="btn btn-primary" type="submit">Search</button>
+  {% if search_query or status_filter != "all" or applicant_count_filter %}
+  <a class="btn btn-outline-secondary" href="{{ url_for('admin_exports_view') }}">Clear filters</a>
+  {% endif %}
+</form>
+
 {% if listings %}
 <div class="table-responsive">
   <table class="table align-middle">
@@ -29,6 +58,14 @@
   </table>
 </div>
 {% else %}
-<div class="empty-state"><h2>No listings available</h2><p>Applicant exports will be available after listings are created.</p></div>
+<div class="empty-state">
+  {% if search_query or status_filter != "all" or applicant_count_filter %}
+  <h2>No matching listings</h2>
+  <p>Try changing or clearing your search and filters.</p>
+  {% else %}
+  <h2>No listings available</h2>
+  <p>Applicant exports will be available after listings are created.</p>
+  {% endif %}
+</div>
 {% endif %}
 {% endblock %}
