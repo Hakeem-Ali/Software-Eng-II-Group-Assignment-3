@@ -50,6 +50,21 @@
       "key": "expired_listing_id",
       "value": "5",
       "type": "string"
+    },
+    {
+      "key": "external_seeded_listing_id",
+      "value": "3",
+      "type": "default"
+    },
+    {
+      "key": "ssr_publish_listing_id",
+      "value": "",
+      "type": "default"
+    },
+    {
+      "key": "ssr_deny_listing_id",
+      "value": "",
+      "type": "default"
     }
   ],
   "item": [
@@ -10342,6 +10357,71 @@
       "name": "Applicants and export",
       "item": [
         {
+          "name": "SSR landing page hides demo credentials footer",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [],
+              "query": []
+            },
+            "description": ""
+          },
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.cookies && typeof pm.cookies.jar === 'function') {",
+                  "    try {",
+                  "        pm.cookies.jar().clear(pm.request.url, function (error) {",
+                  "            if (error) { console.warn('Cookie jar clear was rejected; disableCookies protects this request: ' + error); }",
+                  "        });",
+                  "    } catch (error) {",
+                  "        console.warn('Cookie jar clear unavailable; disableCookies protects this request: ' + error);",
+                  "    }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"HTML response\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"text/html\");",
+                  "});",
+                  "pm.test(\"Landing copy is rendered\", function () {",
+                  "    const body = pm.response.text();",
+                  "    pm.expect(body).to.include(\"HireBoard\");",
+                  "    pm.expect(body).to.include(\"Post roles, review applicants, and move hiring forward — without losing the thread.\");",
+                  "    pm.expect(body).to.include(\"Create account\");",
+                  "    pm.expect(body).to.include(\"Sign in\");",
+                  "});",
+                  "pm.test(\"Demo credentials footer is absent\", function () {",
+                  "    const body = pm.response.text();",
+                  "    pm.expect(body).to.not.include(\"employer@example.com / employer-dev\");",
+                  "    pm.expect(body).to.not.include(\"admin@example.com / admin-dev\");",
+                  "    pm.expect(body).to.not.include(\"landing-foot\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Owner sees applicants",
           "request": {
             "method": "GET",
@@ -10838,6 +10918,373 @@
           ]
         },
         {
+          "name": "SSR login page renders the sign-in form",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "login"
+              ],
+              "query": []
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"HTML response\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"text/html\");",
+                  "});",
+                  "pm.test(\"Sign-in copy and form are rendered\", function () {",
+                  "    const body = pm.response.text();",
+                  "    pm.expect(body).to.include(\"Sign in to continue\");",
+                  "    pm.expect(body).to.include('name=\"username\"');",
+                  "    pm.expect(body).to.include('name=\"password\"');",
+                  "    pm.expect(body).to.include(\"Sign in\");",
+                  "    pm.expect(body).to.include(\"Create an account\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SSR register page renders the signup form",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "register"
+              ],
+              "query": []
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"HTML response\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"text/html\");",
+                  "});",
+                  "pm.test(\"Registration form is rendered\", function () {",
+                  "    const body = pm.response.text();",
+                  "    pm.expect(body).to.include(\"Create an account\");",
+                  "    pm.expect(body).to.include('name=\"username\"');",
+                  "    pm.expect(body).to.include('name=\"email\"');",
+                  "    pm.expect(body).to.include('name=\"password\"');",
+                  "    pm.expect(body).to.include(\"Back to sign in\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SSR duplicate registration shows exact message",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "register"
+              ],
+              "query": []
+            },
+            "description": "",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "username",
+                  "value": "{{grad_email}}",
+                  "type": "text"
+                },
+                {
+                  "key": "email",
+                  "value": "{{grad_email}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{grad_password}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Redirect targets /register when not followed\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 303]);",
+                  "    const location = pm.response.headers.get(\"Location\");",
+                  "    if (location) { pm.expect(location).to.include(\"/register\"); }",
+                  "});",
+                  "pm.test(\"Duplicate registration flash is exact\", function () {",
+                  "    pm.expect(pm.response.text()).to.include(\"Username or email already exists\");",
+                  "});",
+                  "pm.test(\"No password material in response\", function () {",
+                  "    const body = pm.response.text();",
+                  "    const password = pm.variables.get(\"grad_password\");",
+                  "    if (password) { pm.expect(body).to.not.include(password); }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SSR config login gate uses CONFIG_PASSWORD state",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/config/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "config",
+                "login"
+              ],
+              "query": []
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status matches config-panel state\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 404]);",
+                  "});",
+                  "pm.test(\"HTML response\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"text/html\");",
+                  "});",
+                  "pm.test(\"Config login copy is exact for the active state\", function () {",
+                  "    const body = pm.response.text();",
+                  "    const disabledCopy = \"Set <code>CONFIG_PASSWORD</code> in the environment to enable <code>/config</code>.\";",
+                  "    const loginCopy = \"Enter the ops password from <code>CONFIG_PASSWORD</code>.\";",
+                  "    const disabled = body.includes(\"Config panel unavailable\") && body.includes(disabledCopy);",
+                  "    const login = body.includes(loginCopy) && body.includes('name=\"password\"') && body.includes(\"Unlock\");",
+                  "    pm.expect(disabled || login, \"unexpected /config/login template for the active CONFIG_PASSWORD state\").to.be.true;",
+                  "    pm.collectionVariables.set(\"ssr_config_state\", disabled ? \"disabled\" : \"login\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SSR config panel gate uses CONFIG_PASSWORD state",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/config",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "config"
+              ],
+              "query": []
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status matches config-panel state\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 404]);",
+                  "});",
+                  "pm.test(\"HTML response\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"text/html\");",
+                  "});",
+                  "pm.test(\"Config panel copy is exact for the active state\", function () {",
+                  "    const body = pm.response.text();",
+                  "    const disabledCopy = \"Set <code>CONFIG_PASSWORD</code> in the environment to enable <code>/config</code>.\";",
+                  "    const loginCopy = \"Enter the ops password from <code>CONFIG_PASSWORD</code>.\";",
+                  "    let state;",
+                  "    if (body.includes(\"Config panel unavailable\") && body.includes(disabledCopy)) {",
+                  "        state = \"disabled\";",
+                  "    } else if (body.includes(loginCopy) && body.includes('name=\"password\"') && body.includes(\"Unlock\")) {",
+                  "        state = \"login\";",
+                  "    } else if (body.includes(\"Server config\") && body.includes(\"Ops console — password gated\") && body.includes(\"Status\") && body.includes(\"Utilities\")) {",
+                  "        state = \"panel\";",
+                  "    } else {",
+                  "        pm.expect.fail(\"unexpected /config template for the active CONFIG_PASSWORD state\");",
+                  "    }",
+                  "    pm.collectionVariables.set(\"ssr_config_state\", state);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create pending listing for SSR publish",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/employer/listings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employer",
+                "listings"
+              ],
+              "query": []
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"Postman SSR Publish Role\",\"company\":\"Postman Test Co\",\"description\":\"Created by the Postman suite for SSR publish coverage.\",\"apply_mode\":\"on-platform-collect\",\"deadline\":\"2099-12-31\",\"actor_id\":{{employer_id}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Response is a JSON object\", function () {",
+                  "    pm.expect(pm.response.json()).to.be.an('object');",
+                  "});",
+                  "pm.test(\"Key response fields\", function () {",
+                  "    pm.expect(pm.response.json()).to.include.all.keys(\"ok\",\"listing_id\",\"status\");",
+                  "});",
+                  "pm.test(\"ok is true\", function () {",
+                  "    pm.expect(pm.response.json().ok).to.be.true;",
+                  "});",
+                  "pm.test(\"status is \\\"pending\\\"\", function () {",
+                  "    pm.expect(pm.response.json().status).to.eql(\"pending\");",
+                  "});",
+                  "pm.test(\"SSR publish listing id saved\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.listing_id).to.be.a('number');",
+                  "    pm.collectionVariables.set(\"ssr_publish_listing_id\", String(body.listing_id));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create pending listing for SSR deny",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/employer/listings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "employer",
+                "listings"
+              ],
+              "query": []
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"Postman SSR Deny Role\",\"company\":\"Postman Test Co\",\"description\":\"Created by the Postman suite for SSR reject coverage.\",\"apply_mode\":\"on-platform-collect\",\"deadline\":\"2099-12-31\",\"actor_id\":{{employer_id}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test(\"Response is a JSON object\", function () {",
+                  "    pm.expect(pm.response.json()).to.be.an('object');",
+                  "});",
+                  "pm.test(\"Key response fields\", function () {",
+                  "    pm.expect(pm.response.json()).to.include.all.keys(\"ok\",\"listing_id\",\"status\");",
+                  "});",
+                  "pm.test(\"ok is true\", function () {",
+                  "    pm.expect(pm.response.json().ok).to.be.true;",
+                  "});",
+                  "pm.test(\"status is \\\"pending\\\"\", function () {",
+                  "    pm.expect(pm.response.json().status).to.eql(\"pending\");",
+                  "});",
+                  "pm.test(\"SSR deny listing id saved\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.listing_id).to.be.a('number');",
+                  "    pm.collectionVariables.set(\"ssr_deny_listing_id\", String(body.listing_id));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "SSR graduate login for access denied",
           "request": {
             "method": "POST",
@@ -10948,6 +11395,567 @@
                   "});",
                   "pm.test(\"Graduate home link is rendered\", function () {",
                   "    pm.expect(body).to.include(\"/jobs\\\">Back to Home\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SSR 401 page renders sign-in-required copy",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "access_token={{ssr_grad_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin"
+              ],
+              "query": []
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test(\"401 response is HTML\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"text/html\");",
+                  "});",
+                  "pm.test(\"401 template shows the exact sign-in copy\", function () {",
+                  "    const body = pm.response.text();",
+                  "    pm.expect(body).to.include(\"Your session expired or you need to sign in.\");",
+                  "    pm.expect(body).to.include(\"Return to sign in\");",
+                  "    pm.expect(body).to.not.include(\"Access Denied\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SSR /app redirects graduate to the job board",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "access_token={{ssr_grad_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/app",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "app"
+              ],
+              "query": []
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Graduate home resolves\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 303]);",
+                  "    const location = pm.response.headers.get(\"Location\");",
+                  "    if (location) { pm.expect(location).to.include(\"/jobs\"); }",
+                  "});",
+                  "pm.test(\"Redirected page is the job board\", function () {",
+                  "    if (pm.response.code === 303) { return; }",
+                  "    const body = pm.response.text();",
+                  "    pm.expect(body).to.include(\"Job board\");",
+                  "    pm.expect(body).to.include(\"Browse published opportunities that are still accepting applications.\");",
+                  "    pm.expect(body).to.not.include(\"Access Denied\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SSR job board lists live listings only",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "access_token={{ssr_grad_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/jobs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "jobs"
+              ],
+              "query": []
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Seeded live listings are visible\", function () {",
+                  "    const body = pm.response.text();",
+                  "    pm.expect(body).to.include(\"Junior Software Engineer\");",
+                  "    pm.expect(body).to.include(\"Data Analyst\");",
+                  "    pm.expect(body).to.include(\"Graduate Web Developer\");",
+                  "});",
+                  "pm.test(\"Pending and expired listings are hidden\", function () {",
+                  "    const body = pm.response.text();",
+                  "    pm.expect(body).to.not.include(\"QA Intern\");",
+                  "    pm.expect(body).to.not.include(\"Expired Analyst Role\");",
+                  "});",
+                  "pm.test(\"Subscription callout and deadlines are rendered\", function () {",
+                  "    const body = pm.response.text();",
+                  "    pm.expect(body).to.include(\"Notification settings\");",
+                  "    pm.expect(body).to.include(\"Deadline:\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SSR job board search filters by title",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "access_token={{ssr_grad_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/jobs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "jobs"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "data"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Only matching listing is rendered\", function () {",
+                  "    const body = pm.response.text();",
+                  "    pm.expect(body).to.include(\"Data Analyst\");",
+                  "    pm.expect(body).to.not.include(\"Junior Software Engineer\");",
+                  "});",
+                  "pm.test(\"Search controls are rendered\", function () {",
+                  "    const body = pm.response.text();",
+                  "    pm.expect(body).to.include(\"Search\");",
+                  "    pm.expect(body).to.include(\"Clear\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SSR job board empty state",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "access_token={{ssr_grad_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/jobs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "jobs"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "no such listing"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"No-match empty state is exact\", function () {",
+                  "    const body = pm.response.text();",
+                  "    pm.expect(body).to.include(\"No matching jobs\");",
+                  "    pm.expect(body).to.include(\"Try a different search term.\");",
+                  "    pm.expect(body).to.not.include(\"Junior Software Engineer\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SSR job detail unavailable is 404",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "access_token={{ssr_grad_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/jobs/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "jobs",
+                "999999"
+              ],
+              "query": []
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test(\"Unavailable copy is exact\", function () {",
+                  "    const body = pm.response.text();",
+                  "    pm.expect(body).to.include(\"This opportunity is no longer available\");",
+                  "    pm.expect(body).to.include(\"It may have been unpublished or removed. Browse the job board for current opportunities.\");",
+                  "    pm.expect(body).to.include(\"Return to job board\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SSR job detail hides expired seeded listing",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "access_token={{ssr_grad_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/jobs/{{expired_listing_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "jobs",
+                "{{expired_listing_id}}"
+              ],
+              "query": []
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Expired copy is exact\", function () {",
+                  "    const body = pm.response.text();",
+                  "    pm.expect(body).to.include(\"Listing expired\");",
+                  "    pm.expect(body).to.include(\"The deadline has passed. Applications are closed.\");",
+                  "    pm.expect(body).to.not.include('name=\"cover_letter\"');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SSR external job detail has no upload form",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "access_token={{ssr_grad_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/jobs/{{external_seeded_listing_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "jobs",
+                "{{external_seeded_listing_id}}"
+              ],
+              "query": []
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"External apply copy is exact\", function () {",
+                  "    const body = pm.response.text();",
+                  "    pm.expect(body).to.include(\"https://example.com/apply/data-analyst\");",
+                  "    pm.expect(body).to.include(\"Apply on the employer's website\");",
+                  "    pm.expect(body).to.include(\"HireBoard does not collect applications for this listing.\");",
+                  "    pm.expect(body).to.include(\"Continue to employer\");",
+                  "    pm.expect(body).to.not.include('name=\"cover_letter\"');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SSR my applications shows the seeded application",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "access_token={{ssr_grad_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/applications",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "applications"
+              ],
+              "query": []
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Application summary is rendered\", function () {",
+                  "    const body = pm.response.text();",
+                  "    pm.expect(body).to.include(\"My applications\");",
+                  "    pm.expect(body).to.include(\"Active applications\");",
+                  "    pm.expect(body).to.include(\"Graduate Web Developer\");",
+                  "    pm.expect(body).to.include(\"Submitted\");",
+                  "});",
+                  "pm.test(\"Seeded application detail link is rendered\", function () {",
+                  "    const id = pm.variables.get(\"seeded_grad_app_id\");",
+                  "    pm.expect(pm.response.text()).to.include(\"/applications/\" + id + '\">Details');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SSR application detail shows seeded attachments",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "access_token={{ssr_grad_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/applications/{{seeded_grad_app_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "applications",
+                "{{seeded_grad_app_id}}"
+              ],
+              "query": []
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Application status is rendered\", function () {",
+                  "    const body = pm.response.text();",
+                  "    pm.expect(body).to.include(\"Application details\");",
+                  "    pm.expect(body).to.include(\"Current status\");",
+                  "    pm.expect(body).to.include(\"Submitted\");",
+                  "});",
+                  "pm.test(\"Seeded attachment filenames are rendered\", function () {",
+                  "    const body = pm.response.text();",
+                  "    pm.expect(body).to.include(\"Download cover-letter-grad-dcit.pdf\");",
+                  "    pm.expect(body).to.include(\"Download resume-grad-dcit.pdf\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SSR attachment download is no-store",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "access_token={{ssr_grad_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/applications/{{seeded_grad_app_id}}/attachments/cover_letter",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "applications",
+                "{{seeded_grad_app_id}}",
+                "attachments",
+                "cover_letter"
+              ],
+              "query": []
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Attachment headers are exact\", function () {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/pdf\");",
+                  "    pm.expect(pm.response.headers.get(\"Content-Disposition\")).to.include(\"filename*=UTF-8''cover-letter-grad-dcit.pdf\");",
+                  "    pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\");",
+                  "    pm.expect(pm.response.headers.get(\"X-Content-Type-Options\")).to.eql(\"nosniff\");",
+                  "});",
+                  "pm.test(\"Seeded PDF bytes are returned\", function () {",
+                  "    pm.expect(pm.response.text()).to.include(\"%PDF-1.7\");",
+                  "    pm.expect(pm.response.text()).to.include(\"Seeded cover letter for grad.dcit\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SSR notification preferences show subscribed state",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "access_token={{ssr_grad_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/account/notifications",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "account",
+                "notifications"
+              ],
+              "query": []
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Subscribed state is exact\", function () {",
+                  "    const body = pm.response.text();",
+                  "    pm.expect(body).to.include(\"Notification preferences\");",
+                  "    pm.expect(body).to.match(/Current state:\\s*<strong>Subscribed<\\/strong>/);",
+                  "    pm.expect(body).to.include(\"Unsubscribe\");",
+                  "});",
+                  "pm.test(\"External-link exclusion is explained\", function () {",
+                  "    pm.expect(pm.response.text()).to.include(\"Only published on-platform listings trigger subscriber notifications. External-link listings do not send subscriber notifications.\");",
                   "});"
                 ]
               }
@@ -11067,6 +12075,265 @@
                   "});",
                   "pm.test(\"Legacy window.confirm is not used\", function () {",
                   "    pm.expect(body).to.not.include(\"window.confirm\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SSR /app redirects employer to the dashboard",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "access_token={{ssr_employer_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/app",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "app"
+              ],
+              "query": []
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Employer home resolves\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 303]);",
+                  "    const location = pm.response.headers.get(\"Location\");",
+                  "    if (location) { pm.expect(location).to.include(\"/employer\"); }",
+                  "});",
+                  "pm.test(\"Redirected page is the employer dashboard\", function () {",
+                  "    if (pm.response.code === 303) { return; }",
+                  "    const body = pm.response.text();",
+                  "    pm.expect(body).to.include(\"Dashboard\");",
+                  "    pm.expect(body).to.include(\"Track the listings you submitted and review applicants for your published roles.\");",
+                  "    pm.expect(body).to.not.include(\"Access Denied\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SSR employer dashboard shows listings and counts",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "access_token={{ssr_employer_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/employer",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "employer"
+              ],
+              "query": []
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Dashboard summary labels are rendered\", function () {",
+                  "    const body = pm.response.text();",
+                  "    pm.expect(body).to.include(\"Employer dashboard\");",
+                  "    pm.expect(body).to.include(\"My listings\");",
+                  "    pm.expect(body).to.include(\"Total applications\");",
+                  "    pm.expect(body).to.include(\"Pending review\");",
+                  "});",
+                  "pm.test(\"Owned listing is visible and expired listing is hidden\", function () {",
+                  "    const body = pm.response.text();",
+                  "    pm.expect(body).to.include(\"Postman Platform Hire Role\");",
+                  "    pm.expect(body).to.not.include(\"Expired Analyst Role\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SSR new listing form shows review notice",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "access_token={{ssr_employer_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/employer/listings/new",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "employer",
+                "listings",
+                "new"
+              ],
+              "query": []
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Listing form fields are rendered\", function () {",
+                  "    const body = pm.response.text();",
+                  "    pm.expect(body).to.include('name=\"title\"');",
+                  "    pm.expect(body).to.include('name=\"company\"');",
+                  "    pm.expect(body).to.include('name=\"description\"');",
+                  "    pm.expect(body).to.include('name=\"deadline\"');",
+                  "    pm.expect(body).to.include('type=\"date\"');",
+                  "    pm.expect(body).to.include(\"New listings remain pending until an administrator publishes them.\");",
+                  "});",
+                  "pm.test(\"Apply modes and review notice are exact\", function () {",
+                  "    const body = pm.response.text();",
+                  "    pm.expect(body).to.include(\"Collect applications on HireBoard\");",
+                  "    pm.expect(body).to.include(\"Apply through an external link\");",
+                  "    pm.expect(body).to.include(\"Your listing will not appear on the graduate job board until it has been published by an administrator. Application method cannot be changed after submission.\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SSR platform applicants page shows terminal state",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "access_token={{ssr_employer_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/employer/listings/{{platform_listing_id}}/applicants",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "employer",
+                "listings",
+                "{{platform_listing_id}}",
+                "applicants"
+              ],
+              "query": []
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Applicant page is rendered for the owned listing\", function () {",
+                  "    const body = pm.response.text();",
+                  "    pm.expect(body).to.include(\"Applicants for Postman Platform Hire Role\");",
+                  "    pm.expect(body).to.include(\"Cover letter\");",
+                  "});",
+                  "pm.test(\"No further actions are offered for a hired application\", function () {",
+                  "    pm.expect(pm.response.text()).to.include(\"No further employer actions are available for this application.\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SSR transition updates application status",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "access_token={{ssr_employer_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/employer/applications/{{app_reject_id}}/transition",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "employer",
+                "applications",
+                "{{app_reject_id}}",
+                "transition"
+              ],
+              "query": []
+            },
+            "description": "",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "listing_id",
+                  "value": "{{reject_listing_id}}",
+                  "type": "text"
+                },
+                {
+                  "key": "action",
+                  "value": "shortlist",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Transition redirects to the applicants page\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 303]);",
+                  "    const location = pm.response.headers.get(\"Location\");",
+                  "    if (location) { pm.expect(location).to.include(\"/employer/listings/\"); }",
+                  "});",
+                  "pm.test(\"Success flash is exact\", function () {",
+                  "    if (pm.response.code === 303) { return; }",
+                  "    pm.expect(pm.response.text()).to.include(\"Application status updated.\");",
+                  "});",
+                  "pm.test(\"New status is rendered\", function () {",
+                  "    if (pm.response.code === 303) { return; }",
+                  "    const body = pm.response.text();",
+                  "    pm.expect(body).to.include(\"Postman Platform Reject Role\");",
+                  "    pm.expect(body).to.include(\"Shortlisted\");",
                   "});"
                 ]
               }
@@ -11691,6 +12958,104 @@
                   "});",
                   "pm.test(\"Download button is enabled for seeded applicants\", function () {",
                   "    pm.expect(body).to.not.include(\"type=\\\"submit\\\" disabled\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SSR publish pending listing",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "access_token={{ssr_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/listings/{{ssr_publish_listing_id}}/publish",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "listings",
+                "{{ssr_publish_listing_id}}",
+                "publish"
+              ],
+              "query": []
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Publish redirects to pending listings\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 303]);",
+                  "    const location = pm.response.headers.get(\"Location\");",
+                  "    if (location) { pm.expect(location).to.include(\"/admin/listings/pending\"); }",
+                  "});",
+                  "pm.test(\"Success flash is exact\", function () {",
+                  "    if (pm.response.code === 303) { return; }",
+                  "    pm.expect(pm.response.text()).to.include(\"Listing published.\");",
+                  "});",
+                  "pm.test(\"Published listing is no longer pending\", function () {",
+                  "    if (pm.response.code === 303) { return; }",
+                  "    pm.expect(pm.response.text()).to.not.include(\"Postman SSR Publish Role\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SSR reject pending listing",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "access_token={{ssr_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/listings/{{ssr_deny_listing_id}}/deny",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "listings",
+                "{{ssr_deny_listing_id}}",
+                "deny"
+              ],
+              "query": []
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Reject redirects to pending listings\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 303]);",
+                  "    const location = pm.response.headers.get(\"Location\");",
+                  "    if (location) { pm.expect(location).to.include(\"/admin/listings/pending\"); }",
+                  "});",
+                  "pm.test(\"Success flash is exact\", function () {",
+                  "    if (pm.response.code === 303) { return; }",
+                  "    pm.expect(pm.response.text()).to.include(\"Listing rejected.\");",
+                  "});",
+                  "pm.test(\"Rejected listing is no longer pending\", function () {",
+                  "    if (pm.response.code === 303) { return; }",
+                  "    pm.expect(pm.response.text()).to.not.include(\"Postman SSR Deny Role\");",
                   "});"
                 ]
               }
