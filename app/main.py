@@ -16,11 +16,48 @@ _NOTIFICATION_POLL_INTERVAL_SECONDS = 60
 
 
 async def _notification_delivery_loop() -> None:
-    from app.services.notification_delivery import deliver_queued_notifications
+    from sqlmodel import Session
+
+    from app.config import get_settings
+    from app.database import engine
+    from app.repositories.notification import NotificationRepository
+    from app.repositories.unit_of_work import SqlModelUnitOfWork
+    from app.repositories.user import UserRepository
+    from app.services.notification_delivery import (
+        BrevoEmailTransport,
+        NotificationDeliveryWorker,
+        SMTPEmailTransport,
+    )
+
+    settings = get_settings()
+
+    def deliver_batch() -> dict[str, int]:
+        if not settings.email_delivery_enabled:
+            logger.info(
+                "Email delivery is disabled until provider settings are configured"
+            )
+            return {"claimed": 0, "sent": 0, "failed": 0}
+        with Session(engine) as session:
+            notifications = NotificationRepository(session)
+            retried = notifications.retry_failed_email_deliveries()
+            if retried:
+                session.commit()
+            transport = (
+                BrevoEmailTransport(settings)
+                if settings.email_provider == "brevo"
+                else SMTPEmailTransport(settings)
+            )
+            worker = NotificationDeliveryWorker(
+                notifications=notifications,
+                users=UserRepository(session),
+                unit_of_work=SqlModelUnitOfWork(session),
+                transport=transport,
+            )
+            return worker.deliver_pending()
 
     while True:
         try:
-            result = await asyncio.to_thread(deliver_queued_notifications)
+            result = await asyncio.to_thread(deliver_batch)
             if result["sent"] or result["failed"]:
                 logger.info(
                     "Notification delivery batch: sent=%s failed=%s",

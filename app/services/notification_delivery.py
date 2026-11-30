@@ -9,12 +9,10 @@ from email.message import EmailMessage
 from typing import Protocol
 
 import httpx
-from sqlmodel import Session
 
-from app.config import Settings, get_settings
-from app.database import engine
+from app.config import Settings
 from app.repositories.notification import NotificationRepository
-from app.repositories.unit_of_work import SqlModelUnitOfWork, UnitOfWork
+from app.repositories.unit_of_work import UnitOfWork
 from app.repositories.user import UserRepository
 
 logger = logging.getLogger(__name__)
@@ -174,29 +172,3 @@ class NotificationDeliveryWorker:
                 self.unit_of_work.commit()
                 sent += 1
         return {"claimed": claimed, "sent": sent, "failed": failed}
-
-
-def deliver_queued_notifications(*, limit: int = 100) -> dict[str, int]:
-    """Run one outbox batch using the configured email provider."""
-    settings = get_settings()
-    if not settings.email_delivery_enabled:
-        logger.info("Email delivery is disabled until provider settings are configured")
-        return {"claimed": 0, "sent": 0, "failed": 0}
-
-    with Session(engine) as session:
-        notifications = NotificationRepository(session)
-        retried = notifications.retry_failed_email_deliveries()
-        if retried:
-            session.commit()
-        transport: EmailTransport
-        if settings.email_provider == "brevo":
-            transport = BrevoEmailTransport(settings)
-        else:
-            transport = SMTPEmailTransport(settings)
-        worker = NotificationDeliveryWorker(
-            notifications=notifications,
-            users=UserRepository(session),
-            unit_of_work=SqlModelUnitOfWork(session),
-            transport=transport,
-        )
-        return worker.deliver_pending(limit=limit)

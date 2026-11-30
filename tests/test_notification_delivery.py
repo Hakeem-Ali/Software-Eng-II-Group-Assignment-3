@@ -156,27 +156,17 @@ def test_web_batch_retries_failed_deliveries(monkeypatch, test_session):
             self.sent.append((recipient, subject, body))
 
     transport = CapturingTransport()
-    settings = Settings(
-        database_uri="sqlite://",
-        secret_key="test-secret",
-        env="test",
-        smtp_host="smtp.example.com",
-        smtp_from_email="noreply@example.com",
-    )
-    monkeypatch.setattr(
-        "app.services.notification_delivery.engine", test_session.get_bind()
-    )
-    monkeypatch.setattr(
-        "app.services.notification_delivery.get_settings", lambda: settings
-    )
-    monkeypatch.setattr(
-        "app.services.notification_delivery.SMTPEmailTransport",
-        lambda configured: transport,
-    )
+    retried = repository.retry_failed_email_deliveries()
+    test_session.commit()
+    assert retried == 1
 
-    from app.services.notification_delivery import deliver_queued_notifications
-
-    assert deliver_queued_notifications() == {
+    worker = NotificationDeliveryWorker(
+        notifications=repository,
+        users=UserRepository(test_session),
+        unit_of_work=SqlModelUnitOfWork(test_session),
+        transport=transport,
+    )
+    assert worker.deliver_pending() == {
         "claimed": 1,
         "sent": 1,
         "failed": 0,
