@@ -10838,6 +10838,242 @@
           ]
         },
         {
+          "name": "SSR graduate login for access denied",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "login"
+              ],
+              "query": []
+            },
+            "description": "SSR graduate login using urlencoded username/password; stores access_token as ssr_grad_token.",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "username",
+                  "value": "grad.dcit",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "grad-dev",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"SSR graduate login redirects\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 303]);",
+                  "});",
+                  "pm.test(\"Redirect targets /app when not followed\", function () {",
+                  "    const location = pm.response.headers.get(\"Location\");",
+                  "    if (location) { pm.expect(location).to.include('/app'); }",
+                  "});",
+                  "pm.test(\"access_token cookie is set for graduate\", function () {",
+                  "    function cookieValue(cookie) {",
+                  "        if (!cookie) { return null; }",
+                  "        return typeof cookie === 'string' ? cookie : cookie.value;",
+                  "    }",
+                  "    let token = null;",
+                  "    if (pm.response.cookies && typeof pm.response.cookies.get === 'function') {",
+                  "        token = cookieValue(pm.response.cookies.get('access_token'));",
+                  "    }",
+                  "    if (!token && pm.cookies && typeof pm.cookies.get === 'function') {",
+                  "        token = cookieValue(pm.cookies.get('access_token'));",
+                  "    }",
+                  "    pm.expect(token, 'missing access_token cookie').to.be.a('string').and.not.empty;",
+                  "    pm.collectionVariables.set('ssr_grad_token', token);",
+                  "});",
+                  "pm.test(\"No password material in graduate response\", function () {",
+                  "    pm.expect(pm.response.text()).to.not.include('grad-dev');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SSR forbidden page renders 403 template",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "access_token={{ssr_grad_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/employer",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "employer"
+              ],
+              "query": []
+            },
+            "description": "GET /employer as a graduate now renders 403.html instead of a JSON or plain error."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "    const body = pm.response.text();",
+                  "pm.test(\"Status is 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "pm.test(\"403 response is HTML\", function () {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('text/html');",
+                  "});",
+                  "pm.test(\"403 template shows the access-denied copy\", function () {",
+                  "    pm.expect(body).to.include(\"403\");",
+                  "    pm.expect(body).to.include(\"Access Denied\");",
+                  "    pm.expect(body).to.include(\"You do not have permission to view this page.\");",
+                  "    pm.expect(body).to.include(\"This page is not available for your account type.\");",
+                  "});",
+                  "pm.test(\"Graduate home link is rendered\", function () {",
+                  "    pm.expect(body).to.include(\"/jobs\\\">Back to Home\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SSR employer login for applicant review",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "login"
+              ],
+              "query": []
+            },
+            "description": "SSR employer login using urlencoded username/password; stores access_token as ssr_employer_token.",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "username",
+                  "value": "employer",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "employer-dev",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"SSR employer login redirects\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 303]);",
+                  "});",
+                  "pm.test(\"Redirect targets /app when not followed\", function () {",
+                  "    const location = pm.response.headers.get(\"Location\");",
+                  "    if (location) { pm.expect(location).to.include('/app'); }",
+                  "});",
+                  "pm.test(\"access_token cookie is set for employer\", function () {",
+                  "    function cookieValue(cookie) {",
+                  "        if (!cookie) { return null; }",
+                  "        return typeof cookie === 'string' ? cookie : cookie.value;",
+                  "    }",
+                  "    let token = null;",
+                  "    if (pm.response.cookies && typeof pm.response.cookies.get === 'function') {",
+                  "        token = cookieValue(pm.response.cookies.get('access_token'));",
+                  "    }",
+                  "    if (!token && pm.cookies && typeof pm.cookies.get === 'function') {",
+                  "        token = cookieValue(pm.cookies.get('access_token'));",
+                  "    }",
+                  "    pm.expect(token, 'missing access_token cookie').to.be.a('string').and.not.empty;",
+                  "    pm.collectionVariables.set('ssr_employer_token', token);",
+                  "});",
+                  "pm.test(\"No password material in employer response\", function () {",
+                  "    pm.expect(pm.response.text()).to.not.include('employer-dev');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SSR applicant review uses confirmation dialog",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "access_token={{ssr_employer_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/employer/listings/{{reject_listing_id}}/applicants",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "employer",
+                "listings",
+                "{{reject_listing_id}}",
+                "applicants"
+              ],
+              "query": []
+            },
+            "description": "The reviewed application on the reject-path listing exposes shortlist/reject buttons wired to the review confirmation dialog."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "    const body = pm.response.text();",
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Reviewed applicant is listed\", function () {",
+                  "    pm.expect(body).to.include(\"grad.dcit@example.com\");",
+                  "});",
+                  "pm.test(\"Applicant actions use a confirmation dialog\", function () {",
+                  "    pm.expect(body).to.include(\"<dialog class=\\\"review-confirm-dialog\\\"\");",
+                  "    pm.expect(body).to.include(\"data-dialog-title=\\\"Shortlist applicant?\\\"\");",
+                  "    pm.expect(body).to.include(\"data-dialog-title=\\\"Reject application?\\\"\");",
+                  "});",
+                  "pm.test(\"Legacy window.confirm is not used\", function () {",
+                  "    pm.expect(body).to.not.include(\"window.confirm\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "SSR admin login for export",
           "request": {
             "method": "POST",
@@ -10899,6 +11135,562 @@
                   "});",
                   "pm.test(\"No password material in response\", function () {",
                   "    pm.expect(pm.response.text()).to.not.include('admin-dev');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SSR admin dashboard shows review summaries",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "access_token={{ssr_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin"
+              ],
+              "query": []
+            },
+            "description": "GET /admin now renders summary counts plus Awaiting Review and Recently Published tables."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "    const body = pm.response.text();",
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Dashboard summary cards are rendered\", function () {",
+                  "    pm.expect(body).to.include(\"All listings\");",
+                  "    pm.expect(body).to.include(\"Awaiting Review\");",
+                  "    pm.expect(body).to.include(\"Published\");",
+                  "    pm.expect(body).to.include(\"Recently Published\");",
+                  "});",
+                  "pm.test(\"Pending listing appears in Awaiting Review\", function () {",
+                  "    pm.expect(body).to.include(\"QA Intern\");",
+                  "});",
+                  "pm.test(\"Recently published table contains a suite-created listing\", function () {",
+                  "    pm.expect(body).to.include(\"Postman Platform Hire Role\");",
+                  "});",
+                  "pm.test(\"Review tables use expected columns\", function () {",
+                  "    pm.expect(body).to.include(\"Listing Title\");",
+                  "    pm.expect(body).to.include(\"Apply Mode\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SSR admin exports page renders filter form",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "access_token={{ssr_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/exports",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "exports"
+              ],
+              "query": []
+            },
+            "description": "GET /admin/exports exposes q, status and applicant_count filters."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "    const body = pm.response.text();",
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Filter controls are rendered\", function () {",
+                  "    pm.expect(body).to.include(\"name=\\\"q\\\"\");",
+                  "    pm.expect(body).to.include(\"name=\\\"status\\\"\");",
+                  "    pm.expect(body).to.include(\"name=\\\"applicant_count\\\"\");",
+                  "    pm.expect(body).to.include(\"All statuses\");",
+                  "});",
+                  "pm.test(\"Unfiltered exports list seeded listings\", function () {",
+                  "    pm.expect(body).to.include(\"Graduate Web Developer\");",
+                  "    pm.expect(body).to.include(\"QA Intern\");",
+                  "});",
+                  "pm.test(\"Unfiltered exports has no empty state\", function () {",
+                  "    pm.expect(body).to.not.include(\"No matching listings\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SSR admin exports search by title and status",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "access_token={{ssr_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/exports?q=qa&status=pending",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "exports"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "qa"
+                },
+                {
+                  "key": "status",
+                  "value": "pending"
+                }
+              ]
+            },
+            "description": "q is a casefolded title/company search and status selects a ListingStatus value."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "    const body = pm.response.text();",
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Pending QA listing matches\", function () {",
+                  "    pm.expect(body).to.include(\"QA Intern\");",
+                  "    pm.expect(body).to.include(\"option value=\\\"pending\\\" selected\");",
+                  "    pm.expect(body).to.include(\"value=\\\"qa\\\"\");",
+                  "});",
+                  "pm.test(\"Non-matching published listing is absent\", function () {",
+                  "    pm.expect(body).to.not.include(\"Junior Software Engineer\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SSR admin exports filter by applicant count zero",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "access_token={{ssr_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/exports?q=qa&applicant_count=0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "exports"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "qa"
+                },
+                {
+                  "key": "applicant_count",
+                  "value": "0"
+                }
+              ]
+            },
+            "description": "applicant_count filters by exact number of applications for each listing."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "    const body = pm.response.text();",
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"QA Intern has zero applicants\", function () {",
+                  "    pm.expect(body).to.include(\"QA Intern\");",
+                  "    pm.expect(body).to.include(\"name=\\\"applicant_count\\\"\");",
+                  "    pm.expect(body).to.include(\"value=\\\"0\\\"\");",
+                  "});",
+                  "pm.test(\"Zero-applicant result is not empty\", function () {",
+                  "    pm.expect(body).to.not.include(\"No matching listings\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SSR admin exports applicant count has no match",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "access_token={{ssr_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/exports?q=qa&applicant_count=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "exports"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "qa"
+                },
+                {
+                  "key": "applicant_count",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "An exact applicant count with no matching listing renders the filtered empty state."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "    const body = pm.response.text();",
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"No listing has exactly one applicant for qa\", function () {",
+                  "    pm.expect(body).to.include(\"No matching listings\");",
+                  "});",
+                  "pm.test(\"QA Intern is filtered out\", function () {",
+                  "    pm.expect(body).to.not.include(\"QA Intern\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SSR admin exports unknown query has no matches",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "access_token={{ssr_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/exports?q=no%20such%20listing",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "exports"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "no such listing"
+                }
+              ]
+            },
+            "description": "A search query with no title/company match renders the filtered empty state."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "    const body = pm.response.text();",
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Unknown search query has no matches\", function () {",
+                  "    pm.expect(body).to.include(\"No matching listings\");",
+                  "});",
+                  "pm.test(\"Seeded listing is absent\", function () {",
+                  "    pm.expect(body).to.not.include(\"Graduate Web Developer\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SSR admin exports invalid status is 422",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "access_token={{ssr_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/exports?status=invalid",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "exports"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "invalid"
+                }
+              ]
+            },
+            "description": "Invalid status values raise 422 with the exact filter detail."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test(\"Exact 422 detail message\", function () {",
+                  "    pm.expect(pm.response.json().detail).to.eql(\"Invalid listing status filter.\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SSR admin exports non-numeric applicant count is 422",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "access_token={{ssr_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/exports?applicant_count=abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "exports"
+              ],
+              "query": [
+                {
+                  "key": "applicant_count",
+                  "value": "abc"
+                }
+              ]
+            },
+            "description": "Non-integer applicant_count values raise 422 with the exact filter detail."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test(\"Exact 422 detail message\", function () {",
+                  "    pm.expect(pm.response.json().detail).to.eql(\"Applicant count filter must be a non-negative integer.\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SSR admin exports negative applicant count is 422",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "access_token={{ssr_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/exports?applicant_count=-1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "exports"
+              ],
+              "query": [
+                {
+                  "key": "applicant_count",
+                  "value": "-1"
+                }
+              ]
+            },
+            "description": "Negative applicant_count values raise 422 with the exact filter detail."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test(\"Exact 422 detail message\", function () {",
+                  "    pm.expect(pm.response.json().detail).to.eql(\"Applicant count filter must be a non-negative integer.\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SSR pending listings use confirmation dialogs",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "access_token={{ssr_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/listings/pending",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "listings",
+                "pending"
+              ],
+              "query": []
+            },
+            "description": "Pending listing publish/reject actions now use a confirmation dialog rather than window.confirm."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "    const body = pm.response.text();",
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Pending listing is shown\", function () {",
+                  "    pm.expect(body).to.include(\"QA Intern\");",
+                  "});",
+                  "pm.test(\"Publish and reject dialog labels are rendered\", function () {",
+                  "    pm.expect(body).to.include(\"<dialog class=\\\"review-confirm-dialog\\\"\");",
+                  "    pm.expect(body).to.include(\"data-dialog-title=\\\"Publish this listing?\\\"\");",
+                  "    pm.expect(body).to.include(\"data-dialog-title=\\\"Reject this listing?\\\"\");",
+                  "});",
+                  "pm.test(\"Legacy window.confirm is not used\", function () {",
+                  "    pm.expect(body).to.not.include(\"window.confirm\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SSR admin export review uses confirmation dialog",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": "access_token={{ssr_access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/listings/{{seeded_web_listing_id}}/export",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "listings",
+                "{{seeded_web_listing_id}}",
+                "export"
+              ],
+              "query": []
+            },
+            "description": "The export review page warns about sensitive data and confirms the download with a dialog."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "    const body = pm.response.text();",
+                  "pm.test(\"Status is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Export summary is rendered\", function () {",
+                  "    pm.expect(body).to.include(\"Export applicant package\");",
+                  "    pm.expect(body).to.include(\"Sensitive personal data\");",
+                  "    pm.expect(body).to.include(\"This will download 2 applicant record(s)\");",
+                  "});",
+                  "pm.test(\"Export confirmation dialog is wired\", function () {",
+                  "    pm.expect(body).to.include(\"<dialog class=\\\"review-confirm-dialog\\\"\");",
+                  "    pm.expect(body).to.include(\"data-dialog-title=\\\"Export applicant package?\\\"\");",
+                  "});",
+                  "pm.test(\"Legacy window.confirm is not used\", function () {",
+                  "    pm.expect(body).to.not.include(\"window.confirm\");",
+                  "});",
+                  "pm.test(\"Download button is enabled for seeded applicants\", function () {",
+                  "    pm.expect(body).to.not.include(\"type=\\\"submit\\\" disabled\");",
                   "});"
                 ]
               }
