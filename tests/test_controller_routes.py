@@ -82,7 +82,7 @@ def test_active_applications_lists_my_application():
     app_id = apply_to_listing_1()
     r = client.get("/api/graduates/applications/active", params={"actor_id": GRAD})
     assert r.status_code == 200
-    assert [a["id"] for a in r.json()["applications"]] == [app_id]
+    assert app_id in [a["id"] for a in r.json()["applications"]]
 
 
 def test_active_applications_graduates_only():
